@@ -185,3 +185,11 @@ Verified live: a 200-wide rect released 4 units shy of a 300-wide rect's right e
 Verified live: a sweep over two of three layers selected exactly those two (mid-drag and after release), a shift-marquee over the third extended to all three, and an empty click cleared. Tests + build green, no console errors. Committed.
 
 With bounds, edge snap/align, and marquee landed, the precision foundation is complete. **Remaining queue:** behaviors inspector (#7), default ease + track ease (#4), save-as-template/packs (#9), shortcut overlay / context menu (discoverability).
+
+## Cycle 17 — 2026-06-12 (dogfood backlog #7)
+
+**Shipped: the behaviors inspector** — a Motion section in the entity panel that exposes continuous motion (drift, orbit, pulse, spin, wobble) as an editable list. Add via a select with tuned defaults, edit every parameter per kind (amplitudes, radius, speed, **phase** — the out-of-sync-breathing control the Thinking Dots dogfood build couldn't reach — and pulse's scale/opacity target), stack several, remove per row. Previously these parameters existed only hardcoded inside preset chips.
+
+Verified live: added pulse (exact defaults landed), edited Amount 0.06 → 0.2, stacked spin alongside, removed pulse leaving spin. Tests + lint + build green, no console errors. Committed.
+
+Note: the parallel sprint session shipped an `engine/tracks` module with default-ease utilities while this cycle ran — backlog #4 may be partially theirs now; next cycle should check before building.

@@ -10,6 +10,7 @@ import { generateScene, loadAISettings } from '../ai/client';
 import { workspaceContextForScene } from '../ai/prompts';
 import type { Entity } from '../engine/types';
 import { getTemplateIntent } from '../templates/intent';
+import { deleteUserTemplate, listUserTemplates, saveUserTemplate } from '../userTemplates';
 
 const TABS: { id: 'templates' | 'elements' | 'logo' | 'layers' | 'assist'; glyph: string; label: string }[] = [
   { id: 'templates', glyph: '▦', label: 'Templates' },
@@ -23,18 +24,36 @@ function TemplatesTab() {
   const loadTemplate = useStore((s) => s.loadTemplate);
   const chainTemplate = useStore((s) => s.chainTemplate);
   const [category, setCategory] = useState('All');
+  const [mine, setMine] = useState(listUserTemplates);
+  const [justSaved, setJustSaved] = useState(false);
   const categories = useMemo(() => {
     const seen: string[] = [];
     for (const t of TEMPLATES) if (!seen.includes(t.category)) seen.push(t.category);
-    return ['All', ...seen];
-  }, []);
+    return [...(mine.length ? ['All', 'Your templates'] : ['All']), ...seen];
+  }, [mine.length]);
   const shown = useMemo(() => {
-    const list = category === 'All' ? TEMPLATES : TEMPLATES.filter((t) => t.category === category);
+    const all = [...mine, ...TEMPLATES];
+    const list = category === 'All' ? all : all.filter((t) => t.category === category);
     const logo = getLogo();
     return list.map((t) => (sceneHasLogoSlot(t.scene) ? { ...t, scene: applyLogoToScene(t.scene, logo) } : t));
-  }, [category]);
+  }, [category, mine]);
+
+  function saveCurrent() {
+    saveUserTemplate(useStore.getState().scene);
+    setMine(listUserTemplates());
+    setJustSaved(true);
+    setTimeout(() => setJustSaved(false), 1600);
+  }
+
   return (
     <>
+      <button
+        className="btn ghost side-save-tpl"
+        onClick={saveCurrent}
+        title="Add the current scene to your template library (reusable from any project)"
+      >
+        {justSaved ? 'Saved to templates ✓' : '✦ Save current as template'}
+      </button>
       <select className="side-select" value={category} onChange={(e) => setCategory(e.target.value)}>
         {categories.map((c) => (
           <option key={c}>{c}</option>
@@ -54,6 +73,18 @@ function TemplatesTab() {
             >
               ⛓ Chain
             </button>
+            {tpl.id.startsWith('user-') && (
+              <button
+                className="side-tpl-delete"
+                title="Remove from your templates"
+                onClick={() => {
+                  deleteUserTemplate(tpl.id);
+                  setMine(listUserTemplates());
+                }}
+              >
+                ✕
+              </button>
+            )}
           </div>
         ))}
       </div>
