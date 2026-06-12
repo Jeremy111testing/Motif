@@ -534,48 +534,84 @@ export function Stage() {
     return null;
   }
 
-  /** Snap a move position to the scene center and other layers' centers
-   *  (group children included, at their composed scene positions). */
+  /** Snap a move so the dragged layer's CENTER OR EDGES land on other layers'
+   *  centers/edges, the canvas edges, or the scene center. Rotated layers
+   *  snap by center only (axis-aligned edges don't survive rotation). */
   function snapMove(id: string, nx: number, ny: number, disable: boolean): { x: number; y: number } {
     guideRef.current = { x: null, y: null };
     if (disable) return { x: nx, y: ny };
     const st = useStore.getState();
     const thr = 7 * unitsPerPx();
-    const xTargets = [st.scene.width / 2];
-    const yTargets = [st.scene.height / 2];
+
+    // the dragged layer's own snap points, as offsets from its anchor
+    let ownX = [0];
+    let ownY = [0];
+    const dragged = findEntityByPath(st.scene, id);
+    if (dragged && !id.includes(':')) {
+      const dr = resolveEntity(dragged, st.time);
+      if (!(Number(dr.rotation) || 0)) {
+        const b = boundsOf(dr);
+        const s = typeof dr.scale === 'number' && dr.scale !== 0 ? Math.abs(dr.scale) : 1;
+        ownX = [b.ox * s, (b.ox - b.w / 2) * s, (b.ox + b.w / 2) * s];
+        ownY = [b.oy * s, (b.oy - b.h / 2) * s, (b.oy + b.h / 2) * s];
+      }
+    }
+
+    // targets: canvas frame + every other layer's center and (unrotated) edges
+    const xT = [0, st.scene.width / 2, st.scene.width];
+    const yT = [0, st.scene.height / 2, st.scene.height];
     for (const e of st.scene.entities) {
       if (e.visible === false) continue;
       if (e.id !== id) {
-        xTargets.push(e.x);
-        yTargets.push(e.y);
+        const r = resolveEntity(e, st.time);
+        const rx = Number(r.x) || 0;
+        const ry = Number(r.y) || 0;
+        if (!(Number(r.rotation) || 0)) {
+          const b = boundsOf(r);
+          const s = typeof r.scale === 'number' && r.scale !== 0 ? Math.abs(r.scale) : 1;
+          xT.push(rx + (b.ox - b.w / 2) * s, rx + b.ox * s, rx + (b.ox + b.w / 2) * s);
+          yT.push(ry + (b.oy - b.h / 2) * s, ry + b.oy * s, ry + (b.oy + b.h / 2) * s);
+        } else {
+          xT.push(rx);
+          yT.push(ry);
+        }
       }
       if (e.type === 'group' && e.children?.length) {
         const frame = groupFrame(e, st.time);
         for (const c of e.children) {
           if (c.visible === false || `${e.id}:${c.id}` === id) continue;
           const sp = frame.toScene({ x: c.x, y: c.y });
-          xTargets.push(Math.round(sp.x));
-          yTargets.push(Math.round(sp.y));
+          xT.push(Math.round(sp.x));
+          yT.push(Math.round(sp.y));
         }
       }
     }
-    let x = nx;
-    let y = ny;
-    for (const t of xTargets) {
-      if (Math.abs(nx - t) < thr) {
-        x = t;
-        guideRef.current.x = t;
-        break;
+
+    // best (smallest) correction across own-point x target combinations
+    let dx = Infinity;
+    let gx: number | null = null;
+    for (const o of ownX) {
+      for (const t of xT) {
+        const d = t - (nx + o);
+        if (Math.abs(d) < thr && Math.abs(d) < Math.abs(dx)) {
+          dx = d;
+          gx = t;
+        }
       }
     }
-    for (const t of yTargets) {
-      if (Math.abs(ny - t) < thr) {
-        y = t;
-        guideRef.current.y = t;
-        break;
+    let dy = Infinity;
+    let gy: number | null = null;
+    for (const o of ownY) {
+      for (const t of yT) {
+        const d = t - (ny + o);
+        if (Math.abs(d) < thr && Math.abs(d) < Math.abs(dy)) {
+          dy = d;
+          gy = t;
+        }
       }
     }
-    return { x, y };
+    guideRef.current = { x: gx, y: gy };
+    return { x: Number.isFinite(dx) ? nx + dx : nx, y: Number.isFinite(dy) ? ny + dy : ny };
   }
 
   function onWheel(ev: React.WheelEvent<HTMLDivElement>) {

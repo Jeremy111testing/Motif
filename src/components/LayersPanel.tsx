@@ -41,24 +41,40 @@ export function LayerList() {
         </div>
       )}
       {topSel.length >= 2 && (
-        <div className="layer-actions">
-          <button className="btn ghost" onClick={() => alignSelection('x')} title="Align the selection to the primary's x">
-            ∥ x
-          </button>
-          <button className="btn ghost" onClick={() => alignSelection('y')} title="Align the selection to the primary's y">
-            ＝ y
-          </button>
-          {topSel.length >= 3 && (
-            <>
-              <button className="btn ghost" onClick={() => distributeSelection('x')} title="Space evenly across x">
-                ⋯ x
-              </button>
-              <button className="btn ghost" onClick={() => distributeSelection('y')} title="Space evenly down y">
-                ⋮ y
-              </button>
-            </>
-          )}
-        </div>
+        <>
+          <div className="layer-actions">
+            <button className="btn ghost" onClick={() => alignSelection('x')} title="Align centers to the primary's x">
+              ∥ x
+            </button>
+            <button className="btn ghost" onClick={() => alignSelection('y')} title="Align centers to the primary's y">
+              ＝ y
+            </button>
+            {topSel.length >= 3 && (
+              <>
+                <button className="btn ghost" onClick={() => distributeSelection('x')} title="Space evenly across x">
+                  ⋯ x
+                </button>
+                <button className="btn ghost" onClick={() => distributeSelection('y')} title="Space evenly down y">
+                  ⋮ y
+                </button>
+              </>
+            )}
+          </div>
+          <div className="layer-actions">
+            <button className="btn ghost" onClick={() => alignSelection('left')} title="Align left edges to the primary's left edge">
+              ⇤
+            </button>
+            <button className="btn ghost" onClick={() => alignSelection('right')} title="Align right edges to the primary's right edge">
+              ⇥
+            </button>
+            <button className="btn ghost" onClick={() => alignSelection('top')} title="Align top edges to the primary's top edge">
+              ⤒
+            </button>
+            <button className="btn ghost" onClick={() => alignSelection('bottom')} title="Align bottom edges to the primary's bottom edge">
+              ⤓
+            </button>
+          </div>
+        </>
       )}
       {scene.entities.length === 0 && (
         <div className="empty-hint">

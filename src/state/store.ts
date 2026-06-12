@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { EaseName, Entity, Keyframe, Scene, SoundCue, Track } from '../engine/types';
 import { resolveEntity } from '../engine/animate';
+import { boundsOf } from '../engine/bounds';
 import { deriveEntityCues } from '../engine/autosound';
 import { TEMPLATES, cloneScene, type Template } from '../templates';
 import { applyLogoToScene, getLogo, setLogo } from '../logo';
@@ -109,8 +110,9 @@ interface MotifState {
   /** Swap one color for another EVERYWHERE in the scene — fills, strokes, glows,
    *  gradients, aurora palettes, keyframe color values, background. One undo step. */
   replaceColor: (from: string, to: string) => void;
-  /** Line the multi-selected top-level layers up with the primary on one axis (tracks shift too). */
-  alignSelection: (axis: 'x' | 'y') => void;
+  /** Line the multi-selected top-level layers up with the primary: 'x'/'y'
+   *  align centers, 'left'/'right'/'top'/'bottom' align bounds edges (tracks shift too). */
+  alignSelection: (axis: 'x' | 'y' | 'left' | 'right' | 'top' | 'bottom') => void;
   /** Space the multi-selected top-level layers evenly between the two outermost (3+ layers). */
   distributeSelection: (axis: 'x' | 'y') => void;
   moveEntity: (id: string, dir: 1 | -1) => void;
@@ -628,12 +630,26 @@ export const useStore = create<MotifState>((set, get) => ({
     const anchorId = selectedId && ids.includes(selectedId) ? selectedId : ids[ids.length - 1];
     const anchor = scene.entities.find((e) => e.id === anchorId);
     if (!anchor) return;
-    const target = axis === 'x' ? anchor.x : anchor.y;
+    const horizontal = axis === 'x' || axis === 'left' || axis === 'right';
+    // measure the requested feature (center or bounds edge) on the BASE layout
+    const featureOf = (e: Entity): number => {
+      const b = boundsOf(e as unknown as Parameters<typeof boundsOf>[0]);
+      const s = typeof e.scale === 'number' && e.scale !== 0 ? Math.abs(e.scale) : 1;
+      switch (axis) {
+        case 'x': return e.x + b.ox * s;
+        case 'left': return e.x + (b.ox - b.w / 2) * s;
+        case 'right': return e.x + (b.ox + b.w / 2) * s;
+        case 'y': return e.y + b.oy * s;
+        case 'top': return e.y + (b.oy - b.h / 2) * s;
+        default: return e.y + (b.oy + b.h / 2) * s; // bottom
+      }
+    };
+    const target = featureOf(anchor);
     const entities = scene.entities.map((e) => {
       if (!ids.includes(e.id) || e.id === anchor.id) return e;
-      const dx = axis === 'x' ? target - e.x : 0;
-      const dy = axis === 'y' ? target - e.y : 0;
-      return dx || dy ? shiftEntityXY(e, dx, dy) : e;
+      const d = target - featureOf(e);
+      if (!d) return e;
+      return shiftEntityXY(e, horizontal ? d : 0, horizontal ? 0 : d);
     });
     get().setScene({ ...scene, entities });
   },
