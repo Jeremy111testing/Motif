@@ -119,6 +119,8 @@ interface MotifState {
   select: (id: string | null) => void;
   /** add/remove one layer from the multi-selection (shift-click) */
   toggleSelect: (id: string) => void;
+  /** replace the multi-selection wholesale (marquee select) */
+  selectMany: (ids: string[]) => void;
   /** wrap the multi-selected top-level layers into a new group pivoted at their centroid */
   groupSelection: () => void;
   /** dissolve the selected group, baking its base transform into the children */
@@ -673,6 +675,14 @@ export const useStore = create<MotifState>((set, get) => ({
     });
     get().setScene({ ...scene, entities });
   },
+
+  selectMany: (ids) =>
+    set({
+      selectedIds: ids,
+      selectedId: ids.length ? ids[ids.length - 1] : null,
+      selectedKfs: [],
+      selectedCue: null,
+    }),
 
   toggleSelect: (id) => {
     if (id === BACKGROUND_ID) return get().select(id);

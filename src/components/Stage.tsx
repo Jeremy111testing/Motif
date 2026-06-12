@@ -191,6 +191,8 @@ export function Stage() {
   const guideRef = useRef<{ x: number | null; y: number | null }>({ x: null, y: null });
   const spaceHeld = useRef(false);
   const panDrag = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
+  /** marquee selection in progress (scene coords); base = selection to extend (shift) */
+  const marqueeRef = useRef<{ x0: number; y0: number; x1: number; y1: number; base: string[] } | null>(null);
 
   const scene = useStore((s) => s.scene);
   const select = useStore((s) => s.select);
@@ -415,6 +417,22 @@ export function Stage() {
         ctx.fillStyle = 'rgba(217,119,87,0.95)';
         if (guides.x !== null) ctx.fillText(`x ${Math.round(guides.x)}`, guides.x + 6 * u, 16 * u);
         if (guides.y !== null) ctx.fillText(`y ${Math.round(guides.y)}`, 8 * u, guides.y - 6 * u);
+        ctx.restore();
+      }
+
+      // marquee rectangle while rubber-band selecting
+      const mq = marqueeRef.current;
+      if (mq) {
+        const u2 = unitsPerPxRef.current;
+        ctx.save();
+        ctx.fillStyle = 'rgba(217,119,87,0.08)';
+        ctx.strokeStyle = 'rgba(217,119,87,0.8)';
+        ctx.lineWidth = 1 * u2;
+        ctx.setLineDash([6 * u2, 5 * u2]);
+        const rx = Math.min(mq.x0, mq.x1);
+        const ry = Math.min(mq.y0, mq.y1);
+        ctx.fillRect(rx, ry, Math.abs(mq.x1 - mq.x0), Math.abs(mq.y1 - mq.y0));
+        ctx.strokeRect(rx, ry, Math.abs(mq.x1 - mq.x0), Math.abs(mq.y1 - mq.y0));
         ctx.restore();
       }
 
@@ -693,8 +711,15 @@ export function Stage() {
       return;
     }
 
+    // empty space: start a marquee (deselect happens on release if it stays a click)
+    if (!id) {
+      marqueeRef.current = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, base: ev.shiftKey ? [...st.selectedIds] : [] };
+      capturePointer(canvas, ev.pointerId);
+      return;
+    }
+
     // clicking a member of a multi-selection keeps the group of layers selected
-    const keepMulti = id !== null && st.selectedIds.length > 1 && st.selectedIds.includes(id);
+    const keepMulti = st.selectedIds.length > 1 && st.selectedIds.includes(id);
     if (!keepMulti) select(id);
 
     if (id) {
@@ -737,6 +762,38 @@ export function Stage() {
     }
 
     const p = toSceneCoords(canvas, st.scene.width, st.scene.height, ev);
+
+    // marquee: live-select every top-level layer whose box intersects the rect
+    if (marqueeRef.current) {
+      const m = marqueeRef.current;
+      m.x1 = p.x;
+      m.y1 = p.y;
+      const minX = Math.min(m.x0, m.x1);
+      const maxX = Math.max(m.x0, m.x1);
+      const minY = Math.min(m.y0, m.y1);
+      const maxY = Math.max(m.y0, m.y1);
+      const hits: string[] = [];
+      for (const e of st.scene.entities) {
+        if (e.visible === false) continue;
+        const r = resolveEntity(e, st.time);
+        const b = boundsOf(r);
+        const s = typeof r.scale === 'number' && r.scale !== 0 ? Math.abs(r.scale) : 1;
+        const rot = (Number(r.rotation) || 0) * DEG;
+        const cos = Math.cos(rot);
+        const sin = Math.sin(rot);
+        const cx = (Number(r.x) || 0) + (b.ox * cos - b.oy * sin) * s;
+        const cy = (Number(r.y) || 0) + (b.ox * sin + b.oy * cos) * s;
+        // axis-aligned box of the rotated bounds
+        const halfX = ((b.w / 2) * Math.abs(cos) + (b.h / 2) * Math.abs(sin)) * s;
+        const halfY = ((b.w / 2) * Math.abs(sin) + (b.h / 2) * Math.abs(cos)) * s;
+        if (cx + halfX >= minX && cx - halfX <= maxX && cy + halfY >= minY && cy - halfY <= maxY) {
+          hits.push(e.id);
+        }
+      }
+      st.selectMany([...new Set([...m.base, ...hits])]);
+      return;
+    }
+
     const drag = dragRef.current;
 
     if (drag) {
@@ -796,6 +853,16 @@ export function Stage() {
       panDrag.current = null;
       releasePointer(canvasRef.current, ev.pointerId);
       if (canvasRef.current) canvasRef.current.style.cursor = spaceHeld.current ? 'grab' : 'default';
+      return;
+    }
+    if (marqueeRef.current) {
+      const m = marqueeRef.current;
+      marqueeRef.current = null;
+      releasePointer(canvasRef.current, ev.pointerId);
+      // a near-zero marquee was just a click on empty space: deselect
+      if (Math.hypot(m.x1 - m.x0, m.y1 - m.y0) < 4 * unitsPerPx()) {
+        useStore.getState().select(null);
+      }
       return;
     }
     if (dragRef.current) {

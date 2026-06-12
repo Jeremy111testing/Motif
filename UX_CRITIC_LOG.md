@@ -168,3 +168,12 @@ Verified live on System Map: clicking 180 units into the caption selects it and 
 **Also this cycle: the folder is now a git repository** (initial snapshot commit `2ee7245`) — three concurrent improvement processes were writing with no provenance or rollback; that risk is closed.
 
 **Unlocked next:** edge snapping and edge alignment (bounds now exist), marquee selection.
+
+## Cycle 15 — 2026-06-12
+
+**Shipped: edge snapping + edge alignment** — the first features built on the new bounds, and the heart of "precise placement."
+
+- **Dragging snaps edges, not just centers**: the dragged layer's left/center/right and top/center/bottom land on other layers' edges and centers, the canvas frame (0 / middle / full), picking the smallest correction among all candidate pairs. Rotated layers fall back to center snapping (axis-aligned edges don't survive rotation). Guides + coordinate labels draw as before.
+- **Edge alignment**: ⇤ ⇥ ⤒ ⤓ buttons in the Layers panel align the selection's left/right/top/bottom *bounds edges* to the primary's — sized layers line up flush, not just by centers. Keyframe tracks shift along, one undo step.
+
+Verified live: a 200-wide rect released 4 units shy of a 300-wide rect's right edge landed with edges EXACTLY flush (left edge at 750); dragged toward the canvas edge it parked its left edge at exactly 0; align-left made unequal-width rects' left edges equal and align-bottom their bottoms, anchored on the primary. Tests (75) + lint + build green, no console errors. Committed as `9e4813b`.
