@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BACKGROUND_ID, findEntityByPath, useStore } from '../state/store';
-import type { EaseName, Entity, EntityType, Keyframe, SoundEffect, Track } from '../engine/types';
+import type { Behavior, EaseName, Entity, EntityType, Keyframe, SoundEffect, Track } from '../engine/types';
 import { EFFECT_DEFAULTS } from '../engine/autosound';
 import { presetsFor, type PresetKind } from '../engine/presets';
 import { resolveEntity } from '../engine/animate';
@@ -437,6 +437,111 @@ function AnimateSection({ entity }: { entity: Entity }) {
                 </button>
               ))}
             </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** Sensible starting parameters for each continuous-motion kind. */
+const BEHAVIOR_DEFAULTS: Record<string, Behavior> = {
+  drift: { kind: 'drift', ampX: 8, ampY: 8, speed: 0.5, phase: 0 },
+  orbit: { kind: 'orbit', radius: 40, speed: 0.6, phase: 0 },
+  pulse: { kind: 'pulse', property: 'scale', amount: 0.06, speed: 1.2, phase: 0 },
+  spin: { kind: 'spin', speed: 8 },
+  wobble: { kind: 'wobble', amount: 0.08, speed: 1.5, phase: 0 },
+};
+
+const BEHAVIOR_PARAMS: Record<string, { key: string; label: string; step: number }[]> = {
+  drift: [
+    { key: 'ampX', label: 'Amp x', step: 1 },
+    { key: 'ampY', label: 'Amp y', step: 1 },
+    { key: 'speed', label: 'Speed', step: 0.1 },
+    { key: 'phase', label: 'Phase', step: 0.1 },
+  ],
+  orbit: [
+    { key: 'radius', label: 'Radius', step: 1 },
+    { key: 'speed', label: 'Speed', step: 0.1 },
+    { key: 'phase', label: 'Phase', step: 0.1 },
+  ],
+  pulse: [
+    { key: 'amount', label: 'Amount', step: 0.01 },
+    { key: 'speed', label: 'Speed', step: 0.1 },
+    { key: 'phase', label: 'Phase', step: 0.1 },
+  ],
+  spin: [{ key: 'speed', label: 'Speed', step: 0.5 }],
+  wobble: [
+    { key: 'amount', label: 'Amount', step: 0.01 },
+    { key: 'speed', label: 'Speed', step: 0.1 },
+    { key: 'phase', label: 'Phase', step: 0.1 },
+  ],
+};
+
+/** Continuous motion (drift/orbit/pulse/spin/wobble) as an editable list —
+ *  the parameters presets could only hardcode. Phase offsets are how several
+ *  layers breathe out of sync. */
+function BehaviorsSection({ entity }: { entity: Entity }) {
+  const updateEntity = useStore((s) => s.updateEntity);
+  const list = entity.behaviors ?? [];
+  const setList = (next: Behavior[]) => updateEntity(entity.id, { behaviors: next.length ? next : undefined });
+  return (
+    <>
+      <div className="field-group-title">
+        Motion
+        <select
+          className="behavior-add"
+          value=""
+          title="Add continuous motion on top of any keyframes"
+          onChange={(e) => {
+            const k = e.target.value;
+            if (k) setList([...list, JSON.parse(JSON.stringify(BEHAVIOR_DEFAULTS[k])) as Behavior]);
+          }}
+        >
+          <option value="">+ add</option>
+          {Object.keys(BEHAVIOR_DEFAULTS).map((k) => (
+            <option key={k} value={k}>
+              {k}
+            </option>
+          ))}
+        </select>
+      </div>
+      {list.map((b, i) => {
+        const vals = b as unknown as Record<string, number | string | undefined>;
+        return (
+          <div className="behavior-row" key={`${b.kind}-${i}`}>
+            <div className="behavior-head">
+              <span className="behavior-kind">{b.kind}</span>
+              {b.kind === 'pulse' && (
+                <select
+                  value={(vals.property as string) ?? 'scale'}
+                  onChange={(e) =>
+                    setList(list.map((x, j) => (j === i ? ({ ...x, property: e.target.value } as Behavior) : x)))
+                  }
+                >
+                  <option value="scale">scale</option>
+                  <option value="opacity">opacity</option>
+                </select>
+              )}
+              <button className="preset-clear" title="Remove this motion" onClick={() => setList(list.filter((_, j) => j !== i))}>
+                ✕
+              </button>
+            </div>
+            {BEHAVIOR_PARAMS[b.kind].map((p) => (
+              <div className="field" key={p.key}>
+                <label>{p.label}</label>
+                <input
+                  type="number"
+                  step={p.step}
+                  value={typeof vals[p.key] === 'number' ? (vals[p.key] as number) : ''}
+                  placeholder={String((BEHAVIOR_DEFAULTS[b.kind] as unknown as Record<string, unknown>)[p.key] ?? 0)}
+                  onChange={(e) => {
+                    const v = parseFloat(e.target.value);
+                    if (!Number.isNaN(v)) setList(list.map((x, j) => (j === i ? ({ ...x, [p.key]: v } as Behavior) : x)));
+                  }}
+                />
+              </div>
+            ))}
           </div>
         );
       })}
@@ -1016,6 +1121,7 @@ export function Inspector() {
               />
             </div>
             <AnimateSection entity={entity} />
+            <BehaviorsSection entity={entity} />
             <div className="field-group-title">Transform</div>
             {COMMON.map((f) => (
               <Field key={f.key} def={f} entity={entity} />

@@ -177,3 +177,11 @@ Verified live on System Map: clicking 180 units into the caption selects it and 
 - **Edge alignment**: ⇤ ⇥ ⤒ ⤓ buttons in the Layers panel align the selection's left/right/top/bottom *bounds edges* to the primary's — sized layers line up flush, not just by centers. Keyframe tracks shift along, one undo step.
 
 Verified live: a 200-wide rect released 4 units shy of a 300-wide rect's right edge landed with edges EXACTLY flush (left edge at 750); dragged toward the canvas edge it parked its left edge at exactly 0; align-left made unequal-width rects' left edges equal and align-bottom their bottoms, anchored on the primary. Tests (75) + lint + build green, no console errors. Committed as `9e4813b`.
+
+## Cycle 16 — 2026-06-12
+
+**Shipped: marquee selection** — the last missing selection gesture. Dragging on empty canvas rubber-bands a dashed accent rectangle that **live-selects** every top-level layer whose (rotation-aware) bounds intersect it; Shift extends the existing selection; a near-zero drag stays what it always was — a deselect click. Selected layers light up with their outline boxes as the marquee sweeps them.
+
+Verified live: a sweep over two of three layers selected exactly those two (mid-drag and after release), a shift-marquee over the third extended to all three, and an empty click cleared. Tests + build green, no console errors. Committed.
+
+With bounds, edge snap/align, and marquee landed, the precision foundation is complete. **Remaining queue:** behaviors inspector (#7), default ease + track ease (#4), save-as-template/packs (#9), shortcut overlay / context menu (discoverability).
