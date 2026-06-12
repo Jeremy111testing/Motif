@@ -3,6 +3,7 @@ import { BACKGROUND_ID, findEntityByPath, useStore } from '../state/store';
 import type { Entity } from '../engine/types';
 import { renderScene } from '../engine/render';
 import { resolveEntity } from '../engine/animate';
+import { boundsOf } from '../engine/bounds';
 import { audioEngine } from '../engine/audio';
 
 const round3 = (v: number) => Math.round(v * 1000) / 1000;
@@ -70,20 +71,32 @@ function toSceneCoords(canvas: HTMLCanvasElement, sceneW: number, sceneH: number
   };
 }
 
-function sizeHint(r: Record<string, unknown>): number {
-  const n = (v: unknown) => (typeof v === 'number' ? v : 0);
-  const sc = typeof r.scale === 'number' ? r.scale : 1;
-  const base = Math.max(
-    n(r.radius),
-    n(r.w) / 2,
-    n(r.h) / 2,
-    n(r.fontSize) / 2,
-    n(r.spread) / 4,
-    (n(r.cols) * n(r.spacing)) / 4,
-    n(r.width) / 4,
-    24
-  );
-  return base * sc;
+/**
+ * Test a point against an entity's TRUE bounds: map the pointer into the
+ * entity's local frame and check the (padded) box. Returns the box's scene
+ * area when hit (Infinity when missed) — among overlapping hits the SMALLEST
+ * layer wins, so dots beat grids and thin lines beat full-canvas backdrops.
+ */
+function hitArea(
+  r: ReturnType<typeof resolveEntity>,
+  px: number,
+  py: number,
+  padUnits: number,
+  unitScale: number
+): number {
+  const b = boundsOf(r);
+  const s = typeof r.scale === 'number' && r.scale !== 0 ? Math.abs(r.scale) : 1;
+  const rot = (Number(r.rotation) || 0) * DEG;
+  const cos = Math.cos(-rot);
+  const sin = Math.sin(-rot);
+  const dx = px - (Number(r.x) || 0);
+  const dy = py - (Number(r.y) || 0);
+  const lx = (dx * cos - dy * sin) / s;
+  const ly = (dx * sin + dy * cos) / s;
+  const hw = b.w / 2 + padUnits / s;
+  const hh = b.h / 2 + padUnits / s;
+  const inside = Math.abs(lx - b.ox) <= hw && Math.abs(ly - b.oy) <= hh;
+  return inside ? b.w * b.h * s * s * unitScale * unitScale : Infinity;
 }
 
 const DEG = Math.PI / 180;
@@ -153,7 +166,9 @@ type DragState =
 interface HandleLayout {
   cx: number;
   cy: number;
-  half: number;
+  /** half-extents of the true content box (scene units, scale applied) */
+  hw: number;
+  hh: number;
   rot: number; // radians
   corners: [number, number][];
   rotate: [number, number];
@@ -233,6 +248,16 @@ export function Stage() {
     applyView();
   }
 
+  /** Scene units per CSS pixel, computed from the live canvas rect — the
+   *  cached ref can be stale when the canvas mounted without layout. */
+  function unitsPerPx(): number {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (rect && rect.width > 0) {
+      unitsPerPxRef.current = useStore.getState().scene.width / rect.width;
+    }
+    return unitsPerPxRef.current;
+  }
+
   /** Selection box for the selected entity — top-level or a group child. */
   function handleLayout(): HandleLayout | null {
     const id = useStore.getState().selectedId;
@@ -242,9 +267,11 @@ export function Stage() {
   function layoutFor(id: string): HandleLayout | null {
     const st = useStore.getState();
     if (!id || id === BACKGROUND_ID) return null;
+    const pad = 8 * unitsPerPx();
     let cx: number;
     let cy: number;
-    let half: number;
+    let hw: number;
+    let hh: number;
     let rot: number;
     if (id.includes(':')) {
       const group = st.scene.entities.find((e) => e.id === id.split(':')[0]);
@@ -252,32 +279,47 @@ export function Stage() {
       if (!group || !child) return null;
       const frame = groupFrame(group, st.time);
       const rc = resolveEntity(child, st.time);
-      const center = frame.toScene({ x: Number(rc.x) || 0, y: Number(rc.y) || 0 });
+      const b = boundsOf(rc);
+      const cs = typeof rc.scale === 'number' && rc.scale !== 0 ? Math.abs(rc.scale) : 1;
+      const childRot = (Number(rc.rotation) || 0) * DEG;
+      // the box center offset lives in the child's own frame
+      const offX = b.ox * cs;
+      const offY = b.oy * cs;
+      const gx = (Number(rc.x) || 0) + offX * Math.cos(childRot) - offY * Math.sin(childRot);
+      const gy = (Number(rc.y) || 0) + offX * Math.sin(childRot) + offY * Math.cos(childRot);
+      const center = frame.toScene({ x: gx, y: gy });
+      const k = Math.abs(frame.scale) || 1;
       cx = center.x;
       cy = center.y;
-      half = sizeHint(rc) * (Math.abs(frame.scale) || 1) + 14;
-      rot = frame.rot + (Number(rc.rotation) || 0) * DEG;
+      hw = (b.w / 2) * cs * k + pad;
+      hh = (b.h / 2) * cs * k + pad;
+      rot = frame.rot + childRot;
     } else {
       const ent = st.scene.entities.find((e) => e.id === id);
       if (!ent) return null;
       const r = resolveEntity(ent, st.time);
-      cx = Number(r.x) || 0;
-      cy = Number(r.y) || 0;
-      half = sizeHint(r) + 14;
+      const b = boundsOf(r);
+      const s = typeof r.scale === 'number' && r.scale !== 0 ? Math.abs(r.scale) : 1;
       rot = (Number(r.rotation) || 0) * DEG;
+      const offX = b.ox * s;
+      const offY = b.oy * s;
+      cx = (Number(r.x) || 0) + offX * Math.cos(rot) - offY * Math.sin(rot);
+      cy = (Number(r.y) || 0) + offX * Math.sin(rot) + offY * Math.cos(rot);
+      hw = (b.w / 2) * s + pad;
+      hh = (b.h / 2) * s + pad;
     }
     const cos = Math.cos(rot);
     const sin = Math.sin(rot);
     const local: [number, number][] = [
-      [-half, -half],
-      [half, -half],
-      [half, half],
-      [-half, half],
+      [-hw, -hh],
+      [hw, -hh],
+      [hw, hh],
+      [-hw, hh],
     ];
     const corners = local.map(([lx, ly]) => [cx + lx * cos - ly * sin, cy + lx * sin + ly * cos] as [number, number]);
-    const stem = half + 40 * unitsPerPxRef.current * 0.45;
+    const stem = hh + 40 * unitsPerPxRef.current * 0.45;
     const rotate: [number, number] = [cx + stem * sin, cy - stem * cos];
-    return { cx, cy, half, rot, corners, rotate };
+    return { cx, cy, hw, hh, rot, corners, rotate };
   }
 
   // imperative render loop — reads store directly to avoid re-render churn
@@ -448,16 +490,17 @@ export function Stage() {
     const t = st.time;
     let best: string | null = null;
     let bestDist = Infinity;
-    // iterate top-most first
+    // iterate top-most first; among everything under the pointer the smallest
+    // layer wins (ties go to the entity drawn on top via the strict <)
+    const PAD = 12;
     for (let i = st.scene.entities.length - 1; i >= 0; i--) {
       const ent = st.scene.entities[i];
       if (ent.visible === false) continue;
       const r = resolveEntity(ent, t);
-      const d = Math.hypot((Number(r.x) || 0) - sx, (Number(r.y) || 0) - sy);
-      const reach = sizeHint(r) + 30;
-      if (d < reach && d < bestDist) {
+      const area = hitArea(r, sx, sy, PAD, 1);
+      if (area < bestDist) {
         best = ent.id;
-        bestDist = d;
+        bestDist = area;
       }
       // descend one level into groups: children are selectable as "group:child"
       if (ent.type === 'group' && ent.children?.length) {
@@ -468,11 +511,10 @@ export function Stage() {
           const child = ent.children[j];
           if (child.visible === false) continue;
           const rc = resolveEntity(child, t);
-          const cd = Math.hypot((Number(rc.x) || 0) - lp.x, (Number(rc.y) || 0) - lp.y) * k;
-          const cReach = sizeHint(rc) * k + 30;
-          if (cd < cReach && cd < bestDist) {
+          const cArea = hitArea(rc, lp.x, lp.y, PAD / k, k);
+          if (cArea < bestDist) {
             best = `${ent.id}:${child.id}`;
-            bestDist = cd;
+            bestDist = cArea;
           }
         }
       }
@@ -484,7 +526,7 @@ export function Stage() {
   function hitHandle(p: { x: number; y: number }): 'rotate' | number | null {
     const box = handleLayout();
     if (!box) return null;
-    const hitR = 11 * unitsPerPxRef.current;
+    const hitR = 11 * unitsPerPx();
     if (Math.hypot(p.x - box.rotate[0], p.y - box.rotate[1]) < hitR) return 'rotate';
     for (let i = 0; i < 4; i++) {
       if (Math.hypot(p.x - box.corners[i][0], p.y - box.corners[i][1]) < hitR) return i;
@@ -498,7 +540,7 @@ export function Stage() {
     guideRef.current = { x: null, y: null };
     if (disable) return { x: nx, y: ny };
     const st = useStore.getState();
-    const thr = 7 * unitsPerPxRef.current;
+    const thr = 7 * unitsPerPx();
     const xTargets = [st.scene.width / 2];
     const yTargets = [st.scene.height / 2];
     for (const e of st.scene.entities) {

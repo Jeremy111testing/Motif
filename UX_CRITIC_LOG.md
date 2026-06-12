@@ -153,3 +153,18 @@ Verified live: Echo on a fresh ring set exactly `{count 4, scaleStep 1.3, opacit
 Verified live: a styled circle's fill #FF3366 + glow 30 + pop-in pasted onto a rect and a text simultaneously — both received paint and the entrance, the rect did *not* get fontSize, the text kept its own; Ctrl+C on two layers then Ctrl+V produced `rect-1-2` / `text-1-2` at exactly +40/+40 with the copies selected. Build clean, no console errors.
 
 **Dogfood backlog remaining:** default ease + track ease (#4); bounding boxes → edge alignment (#6); behaviors inspector (#7); save-as-template/packs (#9); click-to-place residual (#2).
+
+## Cycle 14 — 2026-06-12 (dogfood backlog #6 + repo safety)
+
+**Shipped: real per-type bounding boxes** — the deepest structural gap, replacing the radius-style `sizeHint` heuristic everywhere selection geometry lives.
+
+- New `src/engine/bounds.ts`: true content boxes for all 20 entity types — text measured via canvas metrics mirroring the renderer's font construction (family/weight/letterSpacing), lines and paths boxed by their absolute endpoints with the center offset from the anchor, grids by (count−1)·spacing, images by natural aspect, groups by the union of their children. 9 unit tests (75 total in the suite, all green).
+- **Selection boxes hug content**: `layoutFor` now produces true w×h boxes (rotated, scale-aware, center-offset for lines/left-aligned text) for top-level layers *and* group children; handles, stems, the multi-select outlines, and the inline text editor anchor all inherit it.
+- **Hit testing is rect-true with smallest-wins precedence**: the full width of a headline is clickable (previously only ~radius around its anchor), thin lines are clickable along their whole length, and among overlapping hits the smallest layer wins — dots beat the grid behind them, lines beat full-canvas backdrops, ties go to the topmost.
+- **Fix found en route**: `unitsPerPxRef` could stay stale when the canvas mounted without layout, silently shrinking handle hit areas and snap thresholds — geometry helpers now compute units from the live canvas rect.
+
+Verified live on System Map: clicking 180 units into the caption selects it and 600 units out falls through; the link line selects at its quarter-point over the grid; the bus node beats the grid; a 1.7× corner pull on the measured text box scales it to exactly 1.7; moves still land exactly. Build + lint + 75 tests green, no console errors.
+
+**Also this cycle: the folder is now a git repository** (initial snapshot commit `2ee7245`) — three concurrent improvement processes were writing with no provenance or rollback; that risk is closed.
+
+**Unlocked next:** edge snapping and edge alignment (bounds now exist), marquee selection.
