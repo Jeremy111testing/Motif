@@ -1,0 +1,806 @@
+import { useEffect, useRef, useState } from 'react';
+import { BACKGROUND_ID, findEntityByPath, useStore } from '../state/store';
+import type { Entity } from '../engine/types';
+import { renderScene } from '../engine/render';
+import { resolveEntity } from '../engine/animate';
+import { audioEngine } from '../engine/audio';
+
+const round3 = (v: number) => Math.round(v * 1000) / 1000;
+
+/** Shift every numeric keyframe of the given properties by per-property deltas. */
+function shiftTracks(orig: Entity, deltas: Record<string, number>): Entity['animations'] {
+  if (!orig.animations?.some((tr) => tr.property in deltas)) return undefined;
+  return orig.animations.map((tr) =>
+    tr.property in deltas
+      ? {
+          ...tr,
+          keyframes: tr.keyframes.map((k) =>
+            typeof k.value === 'number' ? { ...k, value: round3(k.value + deltas[tr.property]) } : k
+          ),
+        }
+      : tr
+  );
+}
+
+/**
+ * Transform patches that respect animation: bases move AND any keyframe
+ * tracks for the same property move with them, so dragging an entity whose
+ * position/scale/rotation is animated transforms the whole gesture instead
+ * of being silently overridden by its own keyframes.
+ */
+function movePatch(orig: Entity, nx: number, ny: number): Partial<Entity> {
+  const patch: Partial<Entity> = { x: Math.round(nx), y: Math.round(ny) };
+  const anims = shiftTracks(orig, { x: nx - orig.x, y: ny - orig.y });
+  if (anims) patch.animations = anims;
+  return patch;
+}
+
+function rotatePatch(orig: Entity, deg: number): Partial<Entity> {
+  const base = typeof orig.rotation === 'number' ? orig.rotation : 0;
+  const patch: Partial<Entity> = { rotation: Math.round(deg * 10) / 10 };
+  const anims = shiftTracks(orig, { rotation: deg - base });
+  if (anims) patch.animations = anims;
+  return patch;
+}
+
+function scalePatch(orig: Entity, factor: number): Partial<Entity> {
+  const base = typeof orig.scale === 'number' ? orig.scale : 1;
+  const patch: Partial<Entity> = { scale: round3(base * factor) };
+  if (orig.animations?.some((tr) => tr.property === 'scale')) {
+    patch.animations = orig.animations.map((tr) =>
+      tr.property === 'scale'
+        ? {
+            ...tr,
+            keyframes: tr.keyframes.map((k) =>
+              typeof k.value === 'number' ? { ...k, value: round3(k.value * factor) } : k
+            ),
+          }
+        : tr
+    );
+  }
+  return patch;
+}
+
+/** Map a pointer event to scene coordinates. */
+function toSceneCoords(canvas: HTMLCanvasElement, sceneW: number, sceneH: number, ev: { clientX: number; clientY: number }) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((ev.clientX - rect.left) / rect.width) * sceneW,
+    y: ((ev.clientY - rect.top) / rect.height) * sceneH,
+  };
+}
+
+function sizeHint(r: Record<string, unknown>): number {
+  const n = (v: unknown) => (typeof v === 'number' ? v : 0);
+  const sc = typeof r.scale === 'number' ? r.scale : 1;
+  const base = Math.max(
+    n(r.radius),
+    n(r.w) / 2,
+    n(r.h) / 2,
+    n(r.fontSize) / 2,
+    n(r.spread) / 4,
+    (n(r.cols) * n(r.spacing)) / 4,
+    n(r.width) / 4,
+    24
+  );
+  return base * sc;
+}
+
+const DEG = Math.PI / 180;
+
+/** Pointer capture that tolerates already-released pointers (pen/touch lift between events). */
+function capturePointer(el: Element, pointerId: number) {
+  try {
+    el.setPointerCapture(pointerId);
+  } catch {
+    /* pointer already gone — drag still tracks via move events */
+  }
+}
+
+function releasePointer(el: Element | null, pointerId: number) {
+  try {
+    el?.releasePointerCapture(pointerId);
+  } catch {
+    /* never captured */
+  }
+}
+
+/**
+ * Scene-space frame of a group at time t. Children live in group-local
+ * coordinates (the renderer translates → rotates → scales the group before
+ * drawing them), so on-canvas child editing maps through this frame.
+ */
+function groupFrame(group: Entity, t: number) {
+  const g = resolveEntity(group, t);
+  const gx = Number(g.x) || 0;
+  const gy = Number(g.y) || 0;
+  const rot = (Number(g.rotation) || 0) * DEG;
+  const scale = typeof g.scale === 'number' ? g.scale : 1;
+  const cos = Math.cos(rot);
+  const sin = Math.sin(rot);
+  const safe = Math.abs(scale) < 1e-6 ? 1e-6 : scale;
+  return {
+    rot,
+    scale,
+    toScene(p: { x: number; y: number }) {
+      const sx = p.x * scale;
+      const sy = p.y * scale;
+      return { x: gx + sx * cos - sy * sin, y: gy + sx * sin + sy * cos };
+    },
+    toLocal(p: { x: number; y: number }) {
+      const dx = p.x - gx;
+      const dy = p.y - gy;
+      return { x: (dx * cos + dy * sin) / safe, y: (-dx * sin + dy * cos) / safe };
+    },
+  };
+}
+
+type DragState =
+  | {
+      kind: 'move';
+      id: string;
+      orig: Entity;
+      offX: number;
+      offY: number;
+      /** set for group children: the group frame at drag start */
+      frame?: ReturnType<typeof groupFrame>;
+      /** other multi-selected top-level layers that ride along with the drag */
+      extras?: { id: string; orig: Entity }[];
+    }
+  | { kind: 'scale'; id: string; orig: Entity; cx: number; cy: number; startDist: number }
+  | { kind: 'rotate'; id: string; orig: Entity; cx: number; cy: number; startAngle: number };
+
+interface HandleLayout {
+  cx: number;
+  cy: number;
+  half: number;
+  rot: number; // radians
+  corners: [number, number][];
+  rotate: [number, number];
+}
+
+/**
+ * The stage: live render loop, click-to-select, and Canva-style transform
+ * controls — drag to move, corner handles to scale, the stem handle to
+ * rotate (snapping near 15° increments).
+ */
+export function Stage() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<DragState | null>(null);
+  /** scene units per CSS pixel — keeps handles a constant on-screen size */
+  const unitsPerPxRef = useRef(2.4);
+  /** stage view transform: zoom about the canvas center plus a pan offset */
+  const viewRef = useRef({ z: 1, panX: 0, panY: 0 });
+  /** snap guides active during a move drag (scene coords) */
+  const guideRef = useRef<{ x: number | null; y: number | null }>({ x: null, y: null });
+  const spaceHeld = useRef(false);
+  const panDrag = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
+
+  const scene = useStore((s) => s.scene);
+  const select = useStore((s) => s.select);
+  /** inline text editor opened by double-clicking a text/dottext layer */
+  const [textEdit, setTextEdit] = useState<{
+    id: string;
+    value: string;
+    left: number;
+    top: number;
+    px: number;
+    color: string;
+  } | null>(null);
+
+  function openTextEditor(id: string) {
+    const st = useStore.getState();
+    const ent = findEntityByPath(st.scene, id);
+    if (!ent || (ent.type !== 'text' && ent.type !== 'dottext')) return;
+    const box = layoutFor(id);
+    const canvas = canvasRef.current;
+    const stage = stageRef.current;
+    if (!box || !canvas || !stage) return;
+    const cRect = canvas.getBoundingClientRect();
+    const sRect = stage.getBoundingClientRect();
+    if (cRect.width < 1) return;
+    const fontScene = typeof ent.fontSize === 'number' ? ent.fontSize : 96;
+    st.setPlaying(false);
+    setTextEdit({
+      id,
+      value: String(ent.text ?? ''),
+      left: cRect.left - sRect.left + (box.cx / st.scene.width) * cRect.width,
+      top: cRect.top - sRect.top + (box.cy / st.scene.height) * cRect.height,
+      px: Math.max(12, (fontScene / st.scene.width) * cRect.width),
+      color: typeof ent.fill === 'string' && ent.fill !== 'none' ? ent.fill : '#F4EFE7',
+    });
+  }
+
+  function commitTextEdit(next: typeof textEdit) {
+    if (next) useStore.getState().updateEntity(next.id, { text: next.value });
+    setTextEdit(null);
+  }
+
+  function applyView() {
+    const c = canvasRef.current;
+    if (!c) return;
+    const { z, panX, panY } = viewRef.current;
+    c.style.transform = `translate(${panX}px, ${panY}px) scale(${z})`;
+    const badge = stageRef.current?.querySelector('.stage-zoom');
+    if (badge) badge.textContent = z === 1 && !panX && !panY ? '' : `${Math.round(z * 100)}% · 0 to reset`;
+    const rect = c.getBoundingClientRect();
+    if (rect.width > 0) unitsPerPxRef.current = useStore.getState().scene.width / rect.width;
+  }
+
+  function resetView() {
+    viewRef.current = { z: 1, panX: 0, panY: 0 };
+    applyView();
+  }
+
+  /** Selection box for the selected entity — top-level or a group child. */
+  function handleLayout(): HandleLayout | null {
+    const id = useStore.getState().selectedId;
+    return id ? layoutFor(id) : null;
+  }
+
+  function layoutFor(id: string): HandleLayout | null {
+    const st = useStore.getState();
+    if (!id || id === BACKGROUND_ID) return null;
+    let cx: number;
+    let cy: number;
+    let half: number;
+    let rot: number;
+    if (id.includes(':')) {
+      const group = st.scene.entities.find((e) => e.id === id.split(':')[0]);
+      const child = findEntityByPath(st.scene, id);
+      if (!group || !child) return null;
+      const frame = groupFrame(group, st.time);
+      const rc = resolveEntity(child, st.time);
+      const center = frame.toScene({ x: Number(rc.x) || 0, y: Number(rc.y) || 0 });
+      cx = center.x;
+      cy = center.y;
+      half = sizeHint(rc) * (Math.abs(frame.scale) || 1) + 14;
+      rot = frame.rot + (Number(rc.rotation) || 0) * DEG;
+    } else {
+      const ent = st.scene.entities.find((e) => e.id === id);
+      if (!ent) return null;
+      const r = resolveEntity(ent, st.time);
+      cx = Number(r.x) || 0;
+      cy = Number(r.y) || 0;
+      half = sizeHint(r) + 14;
+      rot = (Number(r.rotation) || 0) * DEG;
+    }
+    const cos = Math.cos(rot);
+    const sin = Math.sin(rot);
+    const local: [number, number][] = [
+      [-half, -half],
+      [half, -half],
+      [half, half],
+      [-half, half],
+    ];
+    const corners = local.map(([lx, ly]) => [cx + lx * cos - ly * sin, cy + lx * sin + ly * cos] as [number, number]);
+    const stem = half + 40 * unitsPerPxRef.current * 0.45;
+    const rotate: [number, number] = [cx + stem * sin, cy - stem * cos];
+    return { cx, cy, half, rot, corners, rotate };
+  }
+
+  // imperative render loop — reads store directly to avoid re-render churn
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d')!;
+    let raf = 0;
+    let last = performance.now();
+    // soundtrack sync state: start on play, stop on pause, resync on wrap/jump/turnaround
+    let audioWasPlaying = false;
+    let audioLastT = 0;
+    let audioDir: 1 | -1 = 1;
+
+    const ro = new ResizeObserver(() => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0) unitsPerPxRef.current = useStore.getState().scene.width / rect.width;
+    });
+    ro.observe(canvas);
+
+    const tick = (now: number) => {
+      const st = useStore.getState();
+      const sc = st.scene;
+      if (canvas.width !== sc.width || canvas.height !== sc.height) {
+        canvas.width = sc.width;
+        canvas.height = sc.height;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0) unitsPerPxRef.current = sc.width / rect.width;
+      }
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      let t = st.time;
+      let dir = st.direction;
+      if (st.playing) {
+        const bounce = st.loop && st.loopMode === 'bounce';
+        if (!bounce && dir < 0) dir = 1;
+        t += dt * dir;
+        if (bounce) {
+          // mirror loop: reflect at both ends, 0 -> duration -> 0 -> ...
+          // so repeat playback continues through the bounce
+          if (dir > 0 && t >= sc.duration) {
+            t = Math.max(0, sc.duration * 2 - t);
+            dir = -1;
+          } else if (dir < 0 && t <= 0) {
+            t = Math.min(sc.duration, -t);
+            dir = 1;
+          }
+        } else if (t >= sc.duration) {
+          t = st.loop ? t % sc.duration : sc.duration;
+        }
+        st.setTime(t);
+        if (dir !== st.direction) st.setDirection(dir);
+      }
+
+      if (st.playing && !audioWasPlaying) {
+        audioEngine.playFrom(sc, t, dir);
+      } else if (!st.playing && audioWasPlaying) {
+        audioEngine.stop();
+      } else if (st.playing && dir !== audioDir) {
+        // bounce turnaround: reschedule mirrored, skipping the cue that just hit
+        audioEngine.playFrom(sc, t, dir, 0.06);
+      } else if (st.playing && Math.abs(t - audioLastT) > 0.35) {
+        // loop wrap or a jump (template load, undo, AI replace)
+        audioEngine.playFrom(sc, t, dir);
+      }
+      audioWasPlaying = st.playing;
+      audioLastT = t;
+      audioDir = dir;
+
+      renderScene(ctx, sc, t, { checker: true });
+
+      // alignment guides while dragging
+      const guides = guideRef.current;
+      if (guides.x !== null || guides.y !== null) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(217,119,87,0.85)';
+        ctx.lineWidth = 1.2 * unitsPerPxRef.current;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        if (guides.x !== null) {
+          ctx.moveTo(guides.x, 0);
+          ctx.lineTo(guides.x, sc.height);
+        }
+        if (guides.y !== null) {
+          ctx.moveTo(0, guides.y);
+          ctx.lineTo(sc.width, guides.y);
+        }
+        ctx.stroke();
+        // coordinate labels so precise placement reads at a glance
+        const u = unitsPerPxRef.current;
+        ctx.setLineDash([]);
+        ctx.font = `${11 * u}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.fillStyle = 'rgba(217,119,87,0.95)';
+        if (guides.x !== null) ctx.fillText(`x ${Math.round(guides.x)}`, guides.x + 6 * u, 16 * u);
+        if (guides.y !== null) ctx.fillText(`y ${Math.round(guides.y)}`, 8 * u, guides.y - 6 * u);
+        ctx.restore();
+      }
+
+      // thin outlines for the rest of the multi-selection (primary gets handles)
+      const sel = useStore.getState();
+      if (sel.selectedIds.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(217,119,87,0.55)';
+        ctx.lineWidth = 1.1 * unitsPerPxRef.current;
+        for (const sid of sel.selectedIds) {
+          if (sid === sel.selectedId) continue;
+          const b = layoutFor(sid);
+          if (!b) continue;
+          ctx.beginPath();
+          ctx.moveTo(b.corners[0][0], b.corners[0][1]);
+          for (let i = 1; i < 4; i++) ctx.lineTo(b.corners[i][0], b.corners[i][1]);
+          ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // transform controls for the selection
+      const box = handleLayout();
+      if (box) {
+        const u = unitsPerPxRef.current;
+        const lw = 1.4 * u;
+        const handleR = 5 * u;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(217,119,87,0.95)';
+        ctx.fillStyle = '#F4EFE7';
+        ctx.lineWidth = lw;
+        // box
+        ctx.beginPath();
+        ctx.moveTo(box.corners[0][0], box.corners[0][1]);
+        for (let i = 1; i < 4; i++) ctx.lineTo(box.corners[i][0], box.corners[i][1]);
+        ctx.closePath();
+        ctx.stroke();
+        // rotate stem + knob
+        const topMid = [
+          (box.corners[0][0] + box.corners[1][0]) / 2,
+          (box.corners[0][1] + box.corners[1][1]) / 2,
+        ];
+        ctx.beginPath();
+        ctx.moveTo(topMid[0], topMid[1]);
+        ctx.lineTo(box.rotate[0], box.rotate[1]);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(box.rotate[0], box.rotate[1], handleR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // corner handles
+        for (const [hx, hy] of box.corners) {
+          ctx.beginPath();
+          ctx.rect(hx - handleR, hy - handleR, handleR * 2, handleR * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function hitTest(sx: number, sy: number): string | null {
+    const st = useStore.getState();
+    const t = st.time;
+    let best: string | null = null;
+    let bestDist = Infinity;
+    // iterate top-most first
+    for (let i = st.scene.entities.length - 1; i >= 0; i--) {
+      const ent = st.scene.entities[i];
+      if (ent.visible === false) continue;
+      const r = resolveEntity(ent, t);
+      const d = Math.hypot((Number(r.x) || 0) - sx, (Number(r.y) || 0) - sy);
+      const reach = sizeHint(r) + 30;
+      if (d < reach && d < bestDist) {
+        best = ent.id;
+        bestDist = d;
+      }
+      // descend one level into groups: children are selectable as "group:child"
+      if (ent.type === 'group' && ent.children?.length) {
+        const frame = groupFrame(ent, t);
+        const lp = frame.toLocal({ x: sx, y: sy });
+        const k = Math.abs(frame.scale) || 1;
+        for (let j = ent.children.length - 1; j >= 0; j--) {
+          const child = ent.children[j];
+          if (child.visible === false) continue;
+          const rc = resolveEntity(child, t);
+          const cd = Math.hypot((Number(rc.x) || 0) - lp.x, (Number(rc.y) || 0) - lp.y) * k;
+          const cReach = sizeHint(rc) * k + 30;
+          if (cd < cReach && cd < bestDist) {
+            best = `${ent.id}:${child.id}`;
+            bestDist = cd;
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  /** Which handle (if any) is under the pointer, in scene coords. */
+  function hitHandle(p: { x: number; y: number }): 'rotate' | number | null {
+    const box = handleLayout();
+    if (!box) return null;
+    const hitR = 11 * unitsPerPxRef.current;
+    if (Math.hypot(p.x - box.rotate[0], p.y - box.rotate[1]) < hitR) return 'rotate';
+    for (let i = 0; i < 4; i++) {
+      if (Math.hypot(p.x - box.corners[i][0], p.y - box.corners[i][1]) < hitR) return i;
+    }
+    return null;
+  }
+
+  /** Snap a move position to the scene center and other layers' centers
+   *  (group children included, at their composed scene positions). */
+  function snapMove(id: string, nx: number, ny: number, disable: boolean): { x: number; y: number } {
+    guideRef.current = { x: null, y: null };
+    if (disable) return { x: nx, y: ny };
+    const st = useStore.getState();
+    const thr = 7 * unitsPerPxRef.current;
+    const xTargets = [st.scene.width / 2];
+    const yTargets = [st.scene.height / 2];
+    for (const e of st.scene.entities) {
+      if (e.visible === false) continue;
+      if (e.id !== id) {
+        xTargets.push(e.x);
+        yTargets.push(e.y);
+      }
+      if (e.type === 'group' && e.children?.length) {
+        const frame = groupFrame(e, st.time);
+        for (const c of e.children) {
+          if (c.visible === false || `${e.id}:${c.id}` === id) continue;
+          const sp = frame.toScene({ x: c.x, y: c.y });
+          xTargets.push(Math.round(sp.x));
+          yTargets.push(Math.round(sp.y));
+        }
+      }
+    }
+    let x = nx;
+    let y = ny;
+    for (const t of xTargets) {
+      if (Math.abs(nx - t) < thr) {
+        x = t;
+        guideRef.current.x = t;
+        break;
+      }
+    }
+    for (const t of yTargets) {
+      if (Math.abs(ny - t) < thr) {
+        y = t;
+        guideRef.current.y = t;
+        break;
+      }
+    }
+    return { x, y };
+  }
+
+  function onWheel(ev: React.WheelEvent<HTMLDivElement>) {
+    ev.preventDefault();
+    const stage = stageRef.current!;
+    const rect = stage.getBoundingClientRect();
+    const view = viewRef.current;
+    // when zoomed in, a plain wheel/two-finger scroll pans the view;
+    // ctrl/cmd+wheel (and trackpad pinch, which sets ctrlKey) always zooms
+    if (!ev.ctrlKey && !ev.metaKey && view.z > 1) {
+      view.panX -= ev.deltaX;
+      view.panY -= ev.deltaY;
+      applyView();
+      return;
+    }
+    const factor = ev.deltaY < 0 ? 1.12 : 1 / 1.12;
+    const nz = Math.max(0.25, Math.min(8, view.z * factor));
+    const applied = nz / view.z;
+    // keep the point under the cursor fixed while zooming
+    const ox = ev.clientX - (rect.left + rect.width / 2);
+    const oy = ev.clientY - (rect.top + rect.height / 2);
+    view.panX = ox - (ox - view.panX) * applied;
+    view.panY = oy - (oy - view.panY) * applied;
+    view.z = nz;
+    applyView();
+  }
+
+  function onPointerDown(ev: React.PointerEvent<HTMLCanvasElement>) {
+    const canvas = canvasRef.current!;
+    const st = useStore.getState();
+
+    // space (or middle button) drags the view
+    if (spaceHeld.current || ev.button === 1) {
+      panDrag.current = { startX: ev.clientX, startY: ev.clientY, panX: viewRef.current.panX, panY: viewRef.current.panY };
+      capturePointer(canvas, ev.pointerId);
+      canvas.style.cursor = 'grabbing';
+      return;
+    }
+
+    const p = toSceneCoords(canvas, st.scene.width, st.scene.height, ev);
+
+    // handles first: they belong to the current selection
+    const handle = hitHandle(p);
+    if (handle !== null && st.selectedId) {
+      const ent = findEntityByPath(st.scene, st.selectedId);
+      const box = handleLayout();
+      if (ent && box) {
+        const orig = JSON.parse(JSON.stringify(ent)) as Entity;
+        if (handle === 'rotate') {
+          dragRef.current = {
+            kind: 'rotate',
+            id: st.selectedId,
+            orig,
+            cx: box.cx,
+            cy: box.cy,
+            startAngle: Math.atan2(p.y - box.cy, p.x - box.cx),
+          };
+        } else {
+          dragRef.current = {
+            kind: 'scale',
+            id: st.selectedId,
+            orig,
+            cx: box.cx,
+            cy: box.cy,
+            startDist: Math.max(2, Math.hypot(p.x - box.cx, p.y - box.cy)),
+          };
+        }
+        capturePointer(canvas, ev.pointerId);
+        canvas.style.cursor = handle === 'rotate' ? 'grabbing' : 'nwse-resize';
+        return;
+      }
+    }
+
+    const id = hitTest(p.x, p.y);
+
+    // shift-click curates the multi-selection instead of starting a drag
+    if (ev.shiftKey && id && !id.includes(':')) {
+      useStore.getState().toggleSelect(id);
+      return;
+    }
+
+    // clicking a member of a multi-selection keeps the group of layers selected
+    const keepMulti = id !== null && st.selectedIds.length > 1 && st.selectedIds.includes(id);
+    if (!keepMulti) select(id);
+
+    if (id) {
+      const ent = findEntityByPath(st.scene, id);
+      if (!ent) return;
+      const orig = JSON.parse(JSON.stringify(ent)) as Entity;
+      if (id.includes(':')) {
+        // child coordinates live in group space: map the pointer through the frame
+        const group = st.scene.entities.find((e) => e.id === id.split(':')[0])!;
+        const frame = groupFrame(group, st.time);
+        const lp = frame.toLocal(p);
+        dragRef.current = { kind: 'move', id, orig, offX: ent.x - lp.x, offY: ent.y - lp.y, frame };
+      } else {
+        const extras = keepMulti
+          ? st.selectedIds
+              .filter((s) => s !== id && s !== BACKGROUND_ID && !s.includes(':'))
+              .map((s) => {
+                const e = st.scene.entities.find((x) => x.id === s);
+                return e ? { id: s, orig: JSON.parse(JSON.stringify(e)) as Entity } : null;
+              })
+              .filter((x): x is { id: string; orig: Entity } => x !== null)
+          : undefined;
+        dragRef.current = { kind: 'move', id, orig, offX: ent.x - p.x, offY: ent.y - p.y, extras };
+      }
+      capturePointer(canvas, ev.pointerId);
+      canvas.style.cursor = 'grabbing';
+    }
+  }
+
+  function onPointerMove(ev: React.PointerEvent<HTMLCanvasElement>) {
+    const canvas = canvasRef.current!;
+    const st = useStore.getState();
+
+    if (panDrag.current) {
+      const pd = panDrag.current;
+      viewRef.current.panX = pd.panX + (ev.clientX - pd.startX);
+      viewRef.current.panY = pd.panY + (ev.clientY - pd.startY);
+      applyView();
+      return;
+    }
+
+    const p = toSceneCoords(canvas, st.scene.width, st.scene.height, ev);
+    const drag = dragRef.current;
+
+    if (drag) {
+      if (drag.kind === 'move') {
+        if (drag.frame) {
+          // group child: drag in group-local coordinates
+          const lp = drag.frame.toLocal(p);
+          let nx = lp.x + drag.offX;
+          let ny = lp.y + drag.offY;
+          if (Math.abs(drag.frame.rot) < 1e-6) {
+            // unrotated frame: scene-axis snapping survives, so snap there
+            const sp = drag.frame.toScene({ x: nx, y: ny });
+            const snapped = snapMove(drag.id, sp.x, sp.y, ev.shiftKey);
+            const back = drag.frame.toLocal(snapped);
+            nx = back.x;
+            ny = back.y;
+          } else {
+            guideRef.current = { x: null, y: null };
+          }
+          st.updateEntity(drag.id, movePatch(drag.orig, nx, ny), false);
+        } else {
+          const snapped = snapMove(drag.id, p.x + drag.offX, p.y + drag.offY, ev.shiftKey);
+          st.updateEntity(drag.id, movePatch(drag.orig, snapped.x, snapped.y), false);
+          // the rest of the multi-selection rides along with the primary's delta
+          const dx = snapped.x - drag.orig.x;
+          const dy = snapped.y - drag.orig.y;
+          for (const ex of drag.extras ?? []) {
+            st.updateEntity(ex.id, movePatch(ex.orig, ex.orig.x + dx, ex.orig.y + dy), false);
+          }
+        }
+      } else if (drag.kind === 'scale') {
+        const factor = Math.max(0.02, Math.hypot(p.x - drag.cx, p.y - drag.cy) / drag.startDist);
+        st.updateEntity(drag.id, scalePatch(drag.orig, factor), false);
+      } else {
+        const a = Math.atan2(p.y - drag.cy, p.x - drag.cx);
+        const baseRot = typeof drag.orig.rotation === 'number' ? drag.orig.rotation : 0;
+        let deg = baseRot + (a - drag.startAngle) / DEG;
+        // settle onto 15° increments when close (hold Shift for free rotation)
+        if (!ev.shiftKey) {
+          const snapped = Math.round(deg / 15) * 15;
+          if (Math.abs(deg - snapped) < 4) deg = snapped;
+        }
+        st.updateEntity(drag.id, rotatePatch(drag.orig, deg), false);
+      }
+      return;
+    }
+
+    // hover affordances
+    const handle = hitHandle(p);
+    if (handle === 'rotate') canvas.style.cursor = 'crosshair';
+    else if (handle !== null) canvas.style.cursor = handle % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
+    else canvas.style.cursor = hitTest(p.x, p.y) ? 'grab' : 'default';
+  }
+
+  function onPointerUp(ev: React.PointerEvent<HTMLCanvasElement>) {
+    if (panDrag.current) {
+      panDrag.current = null;
+      releasePointer(canvasRef.current, ev.pointerId);
+      if (canvasRef.current) canvasRef.current.style.cursor = spaceHeld.current ? 'grab' : 'default';
+      return;
+    }
+    if (dragRef.current) {
+      useStore.getState().commit();
+      dragRef.current = null;
+      guideRef.current = { x: null, y: null };
+      releasePointer(canvasRef.current, ev.pointerId);
+      if (canvasRef.current) canvasRef.current.style.cursor = 'default';
+    }
+  }
+
+  // hold H = pan mode (Space stays play/pause), 0 = reset view
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      const typing = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
+      if (typing) return;
+      if (e.key.toLowerCase() === 'h') {
+        spaceHeld.current = true;
+        if (canvasRef.current && !dragRef.current) canvasRef.current.style.cursor = 'grab';
+      }
+      if (e.key === '0') resetView();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'h') {
+        spaceHeld.current = false;
+        if (canvasRef.current && !panDrag.current) canvasRef.current.style.cursor = 'default';
+      }
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div className="stage" ref={stageRef} onWheel={onWheel}>
+      <canvas
+        ref={canvasRef}
+        style={{ aspectRatio: `${scene.width} / ${scene.height}` }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onDoubleClick={(ev) => {
+          const st = useStore.getState();
+          const p = toSceneCoords(canvasRef.current!, st.scene.width, st.scene.height, ev);
+          const id = hitTest(p.x, p.y);
+          if (id) {
+            // double-click on a text layer edits it in place
+            const ent = findEntityByPath(st.scene, id);
+            if (ent && (ent.type === 'text' || ent.type === 'dottext')) {
+              select(id);
+              openTextEditor(id);
+            }
+            return;
+          }
+          // double-click on empty space resets the view
+          if (hitHandle(p) === null) resetView();
+        }}
+      />
+      {textEdit && (
+        <input
+          className="stage-text-editor"
+          style={{ left: textEdit.left, top: textEdit.top, fontSize: textEdit.px, color: textEdit.color }}
+          value={textEdit.value}
+          autoFocus
+          spellCheck={false}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => setTextEdit(textEdit ? { ...textEdit, value: e.target.value } : null)}
+          onBlur={() => commitTextEdit(textEdit)}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') commitTextEdit(textEdit);
+            if (e.key === 'Escape') setTextEdit(null);
+          }}
+        />
+      )}
+      <div className="stage-badge">
+        {scene.width}×{scene.height} · {scene.fps}fps <span className="stage-zoom" />
+      </div>
+    </div>
+  );
+}

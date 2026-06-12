@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Motif social cards</title>
+<style>
+  :root {
+    --bg: #0b0a0c;
+    --text: #edeae3;
+    --text-dim: #a39e94;
+    --accent: #d97757;
+    --line-strong: #34323a;
+    --font: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: var(--bg); }
+  body { font-family: var(--font); color: var(--text); overflow: hidden; }
+
+  .card { position: relative; overflow: hidden; display: none; }
+  .card.active { display: block; }
+  .card canvas { position: absolute; inset: 0; }
+  .copy { position: absolute; inset: 0; }
+
+  .brand { position: absolute; display: flex; align-items: center; gap: 13px; }
+  .brand .mark {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--accent); position: relative; flex: none;
+  }
+  .brand .mark::after {
+    content: ''; position: absolute; inset: -7px;
+    border: 2px solid var(--line-strong); border-radius: 50%;
+  }
+  .brand .name { font-size: 29px; font-weight: 600; letter-spacing: -0.01em; }
+
+  h1 {
+    position: absolute;
+    font-weight: 650;
+    letter-spacing: -0.032em;
+    line-height: 1.03;
+  }
+  h1 .a { color: var(--accent); }
+  .sub { position: absolute; color: var(--text-dim); font-weight: 400; }
+  .url { position: absolute; font-weight: 600; color: var(--text); }
+
+  /* ── OG 1200×630: type column left, mark bleeding right ── */
+  #og { width: 1200px; height: 630px; }
+  #og .brand { left: 68px; top: 58px; }
+  #og h1 { left: 68px; top: 208px; font-size: 92px; }
+  #og .sub { left: 71px; top: 424px; font-size: 32px; }
+  #og .url { left: 71px; bottom: 56px; font-size: 25px; }
+
+  /* ── Square 1080×1080: mark high right, type anchored low left ── */
+  #sq { width: 1080px; height: 1080px; }
+  #sq .brand { left: 72px; top: 66px; }
+  #sq h1 { left: 72px; bottom: 250px; font-size: 100px; }
+  #sq .sub { left: 76px; bottom: 178px; font-size: 34px; }
+  #sq .url { left: 76px; bottom: 72px; font-size: 27px; }
+
+  /* ── X banner 1500×500: one-line headline, url safe bottom right ── */
+  #banner { width: 1500px; height: 500px; }
+  #banner .brand { left: 92px; top: 92px; }
+  #banner h1 { left: 92px; top: 196px; font-size: 64px; }
+  #banner .sub { left: 95px; top: 296px; font-size: 28px; }
+  #banner .url { right: 92px; top: 60px; font-size: 23px; }
+
+  /* ── Story 1080×1920: mark upper field, type lower third ── */
+  #story { width: 1080px; height: 1920px; }
+  #story .brand { left: 92px; top: 96px; }
+  #story h1 { left: 92px; top: 1180px; font-size: 116px; }
+  #story .sub { left: 97px; top: 1586px; font-size: 38px; }
+  #story .url { left: 97px; bottom: 110px; font-size: 30px; }
+</style>
+</head>
+<body>
+
+<div class="card" id="og">
+  <canvas></canvas>
+  <div class="copy">
+    <div class="brand"><span class="mark"></span><span class="name">Motif</span></div>
+    <h1>Create something<br /><span class="a">beautiful.</span></h1>
+    <p class="sub">The free, open source motion studio.</p>
+    <span class="url">motif.global</span>
+  </div>
+</div>
+
+<div class="card" id="sq">
+  <canvas></canvas>
+  <div class="copy">
+    <div class="brand"><span class="mark"></span><span class="name">Motif</span></div>
+    <h1>Create something<br /><span class="a">beautiful.</span></h1>
+    <p class="sub">The free, open source motion studio.</p>
+    <span class="url">motif.global</span>
+  </div>
+</div>
+
+<div class="card" id="banner">
+  <canvas></canvas>
+  <div class="copy">
+    <div class="brand"><span class="mark"></span><span class="name">Motif</span></div>
+    <h1>Create something <span class="a">beautiful.</span></h1>
+    <p class="sub">The free, open source motion studio.</p>
+    <span class="url">motif.global</span>
+  </div>
+</div>
+
+<div class="card" id="story">
+  <canvas></canvas>
+  <div class="copy">
+    <div class="brand"><span class="mark"></span><span class="name">Motif</span></div>
+    <h1>Create<br />something<br /><span class="a">beautiful.</span></h1>
+    <p class="sub">The free, open source motion studio.</p>
+    <span class="url">motif.global</span>
+  </div>
+</div>
+
+<div class="card" id="pfp" style="width:1024px;height:1024px;">
+  <canvas></canvas>
+</div>
+
+<div class="card" id="pfpx" style="width:1024px;height:1024px;">
+  <canvas></canvas>
+</div>
+
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
