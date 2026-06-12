@@ -193,3 +193,13 @@ With bounds, edge snap/align, and marquee landed, the precision foundation is co
 Verified live: added pulse (exact defaults landed), edited Amount 0.06 → 0.2, stacked spin alongside, removed pulse leaving spin. Tests + lint + build green, no console errors. Committed.
 
 Note: the parallel sprint session shipped an `engine/tracks` module with default-ease utilities while this cycle ran — backlog #4 may be partially theirs now; next cycle should check before building.
+
+## Cycle 18 — 2026-06-12 (dogfood backlog #8 — the last one)
+
+First, a coordination check: backlog #4 (default ease + whole-track ease) **was fully shipped by the parallel sprint** (`engine/tracks` with `DEFAULT_EASE`/`applyEaseToTrack`/`easeLabel`, wired through the inspector, store, AI prompts, and a scene sanitizer, with tests). Skipped — no duplicate work.
+
+**Shipped: save any project as a template** (dogfood idea 9). The sidebar Templates tab now has **"✦ Save current as template"** — one click promotes the working scene into a local **"Your templates"** category (deep snapshot, de-duplicated slug ids, shaped exactly like built-ins so open and ⛓ Chain work unchanged). User cards get a hover ✕ to remove. 5 unit tests with a node-env localStorage stub; suite is now **80/80**.
+
+Verified live: saved a renamed System Map → stored as `user-my-custom-map` under "Your templates" with all 9 entities; the category appears in the filter; opening the card loads the full scene back as a template (fresh projectId); module delete clears it. Tests + lint + build green, no console errors. Committed.
+
+**The 10-idea dogfood backlog is now fully landed** — 8 shipped by this loop (stagger, blank canvas, palette, repeat recipes, copy/paste style+entities, behaviors inspector, bounds→edge snap/align, save-as-template), placement fixes folded into cycle 9, and #4 shipped by the parallel sprint. Remaining queue is discoverability: shortcut overlay, right-click context menu.

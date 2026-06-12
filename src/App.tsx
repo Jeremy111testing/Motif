@@ -8,6 +8,7 @@ import { Timeline } from './components/Timeline';
 import { Inspector } from './components/Inspector';
 import { SettingsModal, ExportModal } from './components/Modals';
 import { CommandPalette } from './components/CommandPalette';
+import { ShortcutsOverlay } from './components/ShortcutsOverlay';
 import { importJSON } from './export';
 import { entranceEndTime } from './engine/autosound';
 
@@ -45,13 +46,14 @@ export default function App() {
   const past = useStore((s) => s.past);
   const future = useStore((s) => s.future);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       const typing =
         target.isContentEditable || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
-      const modalFocus = Boolean(target.closest('.modal, .command-palette'));
+      const modalFocus = Boolean(typeof target?.closest === 'function' && target.closest('.modal, .command-palette'));
       const st = useStore.getState();
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !typing && !modalFocus) {
         e.preventDefault();
@@ -59,7 +61,10 @@ export default function App() {
         return;
       }
       if (st.view !== 'editor') return;
-      if (e.key === ' ' && !typing) {
+      if (e.key === '?' && !typing && !modalFocus) {
+        e.preventDefault();
+        setShowShortcuts((v) => !v);
+      } else if (e.key === ' ' && !typing) {
         e.preventDefault();
         st.setPlaying(!st.playing);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) {
@@ -214,6 +219,7 @@ export default function App() {
       {showSettings && <SettingsModal />}
       {showExport && <ExportModal />}
       {showCommandPalette && <CommandPalette onClose={() => setShowCommandPalette(false)} />}
+      {showShortcuts && <ShortcutsOverlay onClose={() => setShowShortcuts(false)} />}
     </div>
   );
 }
