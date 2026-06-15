@@ -139,8 +139,8 @@ async function drainEncoderQueue(encoder: VideoEncoder, max: number): Promise<vo
   }
 }
 
-// H.264 High@L4.0 first, Main@L4.0 as fallback.
-const H264_CODECS = ['avc1.640028', 'avc1.4d0028'];
+// H.264 High@L4.0 first (1080p-class), Main@L4.0 fallback, then High@L5.1/L5.2 for 4K.
+const H264_CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.640033', 'avc1.640034'];
 
 const AAC = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 192_000 };
 
@@ -211,8 +211,8 @@ export async function exportMP4({ scene, scale, fps, output, loop, onProgress }:
   // H.264 requires even dimensions — round down to even.
   const { width, height } = resolveMp4Size(scene, scale, output);
 
-  // ~0.12 bits per pixel per frame (1920x1080 @30 ≈ 7.5 Mbps, @60 ≈ 15 Mbps), capped at 25 Mbps.
-  const bitrate = Math.min(25_000_000, Math.round(width * height * fps * 0.12));
+  // ~0.12 bits per pixel per frame (1080p30 ~ 7.5 Mbps, 4K30 ~ 30 Mbps), capped at 45 Mbps for 4K headroom.
+  const bitrate = Math.min(45_000_000, Math.round(width * height * fps * 0.12));
 
   let codec: string | null = null;
   for (const candidate of H264_CODECS) {

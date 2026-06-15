@@ -59,6 +59,28 @@ describe('export presets', () => {
     });
   });
 
+  it('resolves the 1440p QHD preset to 2560x1440', () => {
+    expect(resolveExportPlan(scene, 'qhd-1440')).toMatchObject({
+      format: 'mp4',
+      fps: 30,
+      loop: false,
+      output: { width: 2560, height: 1440, fit: 'contain' },
+      width: 2560,
+      height: 1440,
+    });
+  });
+
+  it('resolves the 4K master preset to 3840x2160', () => {
+    expect(resolveExportPlan(scene, 'uhd-4k')).toMatchObject({
+      format: 'mp4',
+      fps: 30,
+      loop: false,
+      output: { width: 3840, height: 2160, fit: 'contain' },
+      width: 3840,
+      height: 2160,
+    });
+  });
+
   it('keeps MP4 fixed-size presets on even dimensions', () => {
     const fixedMp4 = EXPORT_PRESETS.filter((preset) => preset.format === 'mp4' && preset.output !== 'native');
     expect(fixedMp4.length).toBeGreaterThan(0);
