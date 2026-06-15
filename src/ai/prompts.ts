@@ -45,10 +45,11 @@ You output ONLY a JSON scene document (inside a \`\`\`json fence, nothing else).
   "entities": [Entity, ...]  // drawn in order, later = on top
 }
 
-Entity common fields (ALL numeric fields are animatable via keyframe tracks):
+Entity common fields (numeric motion/paint fields are animatable via keyframe tracks; in/out are lifetime gates):
   id (unique slug), name (human label), type, x, y (scene coords, center-origin per entity),
   rotation (deg), scale (1 = 100%), opacity (0..1), fill ("#hex" or "none"), stroke ("#hex" or "none"),
-  strokeWidth, glow (px soft glow, use sparingly: 8-18 on dark scenes only), glowColor,
+  in/out (optional scene seconds; entity is not drawn before in or at/after out), strokeWidth,
+  glow (px soft glow, use sparingly: 8-18 on dark scenes only), glowColor,
   blend ("normal"|"multiply"|"lighter"|"screen")
 
 Entity types and their fields:
@@ -126,6 +127,9 @@ Keyframe animation (per entity):
   - "ease" on a keyframe = the curve used to ARRIVE at it from the previous keyframe.
   - Eases: linear, easeIn, easeOut, easeInOut, quintOut, quintInOut, expoOut, expoInOut, backOut, backInOut, elasticOut, bounceOut, smooth
   - Color properties (fill, stroke) can be keyframed with hex values.
+  - Tracks hold their first value before the first keyframe and their last value after the last keyframe. For any
+    element that should appear only during a beat, set explicit "in" and "out" scene seconds so it cannot leak into
+    earlier or later frames. "in" is inclusive; "out" is exclusive.
 
 Procedural behaviors (layer on top of keyframes; this is what keeps held frames alive):
   "behaviors": [{"kind": "drift", "ampX": 12, "ampY": 10, "speed": 0.5, "phase": 1.3}]
@@ -179,6 +183,8 @@ Default frame is 1920x1080 with center 960,540. If WORKSPACE CONTEXT is present,
 - Entity ids unique; every entity has a human-readable name.
 - Every keyframe time within [0, duration]; entrances staggered 0.2-0.5s; no linear ease on any entrance
   (linear is only for typewriter progress and dashOffset marches).
+- Any entity that starts after t=0 or exits before the end uses "in" and/or "out"; do not rely on a late first
+  opacity keyframe to hide it before its beat.
 - Composition resolves by ~55% of duration, then a living hold: every resting element carries a subtle
   drift/pulse/orbit behavior with a unique phase.
 - At most ~5 colors, exactly one accent; no pure black/white; palette matches the chosen vibe.
@@ -207,12 +213,53 @@ export interface AssistContext {
   selectedKeyframes: { entityId: string; property: string; index: number }[];
   selectedCue: { entityId: string; index: number } | null;
   playhead: number;
+  deck?: {
+    kind: 'pitch';
+    activeSlideId: string | null;
+    activeSlide?: {
+      id: string;
+      label: string;
+      role: string;
+      templateId: string;
+      start: number;
+      duration: number;
+    };
+    slides: {
+      id: string;
+      label: string;
+      role: string;
+      templateId: string;
+      start: number;
+      duration: number;
+    }[];
+  };
+  actorLanes?: {
+    actorId: string;
+    label: string;
+    clips: {
+      id: string;
+      name: string;
+      slideId: string;
+      slideLabel: string;
+      start: number;
+      end: number;
+      selected: boolean;
+      active: boolean;
+    }[];
+  }[];
   loop: boolean;
   loopMode: 'bounce' | 'wrap';
   sceneDefaults: {
     palette?: string[];
     defaultEase?: string;
     audio?: unknown;
+    brandKit?: {
+      name: string;
+      palette: string[];
+      headingFont: string;
+      bodyFont: string;
+      hasLogo: boolean;
+    };
   };
 }
 
@@ -229,6 +276,11 @@ export interface WorkspaceContext {
   transparent: boolean;
   loop: boolean;
   loopMode: 'bounce' | 'wrap';
+}
+
+export interface GeneratePromptContext {
+  workspace?: WorkspaceContext;
+  sceneDefaults?: AssistContext['sceneDefaults'];
 }
 
 export function aspectPresetFor(width: number, height: number): AspectPreset {
@@ -259,9 +311,18 @@ export function workspaceContextForScene(
   };
 }
 
-export function buildGeneratePrompt(userPrompt: string, context?: WorkspaceContext): string {
-  const contextBlock = context
-    ? `\n\nWORKSPACE CONTEXT:\n\`\`\`json\n${JSON.stringify(context, null, 2)}\n\`\`\`\nUse this context for canvas dimensions, aspect, brand palette, timing defaults, transparency, sound, and loop intent.`
+function normalizeGenerateContext(context?: WorkspaceContext | GeneratePromptContext): GeneratePromptContext | null {
+  if (!context) return null;
+  if (Object.prototype.hasOwnProperty.call(context, 'workspace') || Object.prototype.hasOwnProperty.call(context, 'sceneDefaults')) {
+    return context as GeneratePromptContext;
+  }
+  return { workspace: context as WorkspaceContext };
+}
+
+export function buildGeneratePrompt(userPrompt: string, context?: WorkspaceContext | GeneratePromptContext): string {
+  const nextContext = normalizeGenerateContext(context);
+  const contextBlock = nextContext
+    ? `\n\nWORKSPACE CONTEXT:\n\`\`\`json\n${JSON.stringify(nextContext, null, 2)}\n\`\`\`\nUse this context for canvas dimensions, aspect, brand palette, timing defaults, transparency, sound, loop intent, and saved brand kit defaults.`
     : '';
   return `Create a new animation scene from this brief:\n\n"${userPrompt}"${contextBlock}\n\nReturn the complete scene JSON.`;
 }

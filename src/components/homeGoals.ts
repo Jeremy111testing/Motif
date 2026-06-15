@@ -1,3 +1,6 @@
+import { PITCH_DECK_START_TEMPLATE_ID } from '../deck';
+import type { SideTab } from '../state/store';
+
 export interface HomeGoal {
   id: string;
   label: string;
@@ -5,9 +8,18 @@ export interface HomeGoal {
   meta: string;
   templateId?: string;
   canvas?: { width: number; height: number };
+  sideTab?: SideTab;
 }
 
 export const HOME_GOALS: HomeGoal[] = [
+  {
+    id: 'pitch-deck',
+    label: 'Pitch deck',
+    description: 'Build animated investor slides from editable opener, product, proof, and closing beats.',
+    meta: 'Animated slide timeline',
+    templateId: PITCH_DECK_START_TEMPLATE_ID,
+    sideTab: 'slides',
+  },
   {
     id: 'logo-reveal',
     label: 'Logo reveal',

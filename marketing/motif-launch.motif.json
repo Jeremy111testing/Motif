@@ -1,0 +1,4348 @@
+{
+  "name": "Motif — Launch Film",
+  "width": 1920,
+  "height": 1080,
+  "duration": 47.4,
+  "fps": 60,
+  "background": "#060607",
+  "bgGradient": {
+    "type": "radial",
+    "from": "#131318",
+    "to": "#060607"
+  },
+  "grain": 0.04,
+  "seed": 617,
+  "palette": [
+    "#060607",
+    "#F2F2F2",
+    "#D97757",
+    "#232329",
+    "#2E2E33",
+    "#6E6E73",
+    "#F0EEE6",
+    "#7A8B6F"
+  ],
+  "audio": {
+    "theme": "thock",
+    "master": 0.78
+  },
+  "deck": {
+    "kind": "pitch",
+    "slides": [
+      {
+        "id": "b1-opener",
+        "label": "Opener / Thesis",
+        "role": "Opener",
+        "templateId": "tc-kicker-headline",
+        "start": 0,
+        "duration": 7
+      },
+      {
+        "id": "b2-audience",
+        "label": "Made for small teams",
+        "role": "Audience",
+        "templateId": "tc-split-reveal",
+        "start": 7,
+        "duration": 6.5
+      },
+      {
+        "id": "b3-fable",
+        "label": "The Fable gift",
+        "role": "Story",
+        "templateId": "tc-split-reveal",
+        "start": 13.5,
+        "duration": 8.5
+      },
+      {
+        "id": "b4-loops",
+        "label": "Agent loop",
+        "role": "Product",
+        "templateId": "gl-hotkey",
+        "start": 22,
+        "duration": 10.4
+      },
+      {
+        "id": "b5-meta",
+        "label": "Proof",
+        "role": "Traction",
+        "templateId": "gl-card-cascade",
+        "start": 32.4,
+        "duration": 6.6
+      },
+      {
+        "id": "b6-close",
+        "label": "Close",
+        "role": "Close",
+        "templateId": "tc-end-card",
+        "start": 39,
+        "duration": 8.4
+      }
+    ]
+  },
+  "entities": [
+    {
+      "id": "b1-dotfield",
+      "name": "Beat 1 point field",
+      "type": "dotgrid",
+      "x": 960,
+      "y": 540,
+      "rows": 9,
+      "cols": 16,
+      "spacing": 118,
+      "dotRadius": 2,
+      "fill": "#232329",
+      "rippleAmp": 0.85,
+      "rippleSpeed": 0.4,
+      "focusX": 700,
+      "focusY": 430,
+      "focusRadius": 250,
+      "focusStrength": 44,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0
+            },
+            {
+              "t": 1.8,
+              "value": 0.95,
+              "ease": "quintOut"
+            },
+            {
+              "t": 6.4,
+              "value": 0.95
+            },
+            {
+              "t": 7,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "focusX",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 700
+            },
+            {
+              "t": 2.2,
+              "value": 1010,
+              "ease": "easeInOut"
+            },
+            {
+              "t": 4.6,
+              "value": 1130,
+              "ease": "easeInOut"
+            }
+          ]
+        },
+        {
+          "property": "focusY",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 430
+            },
+            {
+              "t": 2.2,
+              "value": 470,
+              "ease": "easeInOut"
+            },
+            {
+              "t": 4.6,
+              "value": 430,
+              "ease": "easeInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b1-ring",
+      "name": "Beat 1 halo ring",
+      "type": "ring",
+      "x": 700,
+      "y": 600,
+      "radius": 210,
+      "strokeWidth": 2,
+      "stroke": "#F2F2F2",
+      "sweep": 0,
+      "startAngle": -90,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 0.4,
+              "value": 0
+            },
+            {
+              "t": 1,
+              "value": 0.6,
+              "ease": "quintOut"
+            },
+            {
+              "t": 6.4,
+              "value": 0.6
+            },
+            {
+              "t": 7,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "sweep",
+          "keyframes": [
+            {
+              "t": 0.5,
+              "value": 0
+            },
+            {
+              "t": 2.7,
+              "value": 360,
+              "ease": "expoInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "spin",
+          "speed": 5
+        }
+      ]
+    },
+    {
+      "id": "b1-core",
+      "name": "Beat 1 off-white core",
+      "type": "circle",
+      "x": 700,
+      "y": 600,
+      "radius": 16,
+      "fill": "#F2F2F2",
+      "scale": 0,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 0.6,
+              "value": 0
+            },
+            {
+              "t": 1.5,
+              "value": 1,
+              "ease": "backOut"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 0.6,
+              "value": 0
+            },
+            {
+              "t": 1.2,
+              "value": 0.85,
+              "ease": "quintOut"
+            },
+            {
+              "t": 6.4,
+              "value": 0.85
+            },
+            {
+              "t": 7,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "scale",
+          "amount": 0.07,
+          "speed": 1.6,
+          "phase": 0.3
+        }
+      ]
+    },
+    {
+      "id": "hero-1",
+      "name": "Coral point — Beat 1 (lone, then orbit)",
+      "type": "circle",
+      "x": 700,
+      "y": 430,
+      "radius": 7,
+      "fill": "#D97757",
+      "glow": 13,
+      "glowColor": "#D97757",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 0.3,
+              "value": 0
+            },
+            {
+              "t": 0.9,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 6.7,
+              "value": 1
+            },
+            {
+              "t": 7,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 700
+            },
+            {
+              "t": 2.2,
+              "value": 700,
+              "ease": "expoInOut"
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 430
+            },
+            {
+              "t": 2.2,
+              "value": 600,
+              "ease": "expoInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "drift",
+          "ampX": 16,
+          "ampY": 13,
+          "speed": 0.35,
+          "phase": 1.1
+        },
+        {
+          "kind": "orbit",
+          "radius": 210,
+          "speed": 0.5,
+          "phase": -1.5708
+        }
+      ]
+    },
+    {
+      "id": "b1-title",
+      "name": "Beat 1 Motif wordmark (dot assemble)",
+      "type": "dottext",
+      "x": 700,
+      "y": 760,
+      "text": "Motif",
+      "font": "sans",
+      "fontSize": 168,
+      "weight": 700,
+      "spacing": 12,
+      "dotRadius": 3.8,
+      "fill": "#F2F2F2",
+      "progress": 0,
+      "scatter": 150,
+      "seed": 24,
+      "align": "center",
+      "animations": [
+        {
+          "property": "progress",
+          "keyframes": [
+            {
+              "t": 2.8,
+              "value": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 4.2,
+              "value": 1,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 2.6,
+              "value": 0
+            },
+            {
+              "t": 2.8,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 4.2,
+              "value": 1
+            },
+            {
+              "t": 4.7,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b1-wordmark",
+      "name": "Beat 1 Motif wordmark (crisp solid)",
+      "type": "text",
+      "x": 700,
+      "y": 760,
+      "text": "Motif",
+      "font": "sans",
+      "fontSize": 168,
+      "weight": 700,
+      "letterSpacing": 0,
+      "fill": "#F2F2F2",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 4.2,
+              "value": 0
+            },
+            {
+              "t": 4.7,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 6.4,
+              "value": 1
+            },
+            {
+              "t": 7,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "opacity",
+          "amount": 0.03,
+          "speed": 0.8,
+          "phase": 0.5
+        }
+      ]
+    },
+    {
+      "id": "b1-caption",
+      "name": "Beat 1 caption",
+      "type": "text",
+      "x": 700,
+      "y": 890,
+      "text": "a motion studio for builders",
+      "font": "mono",
+      "fontSize": 34,
+      "weight": 400,
+      "letterSpacing": 4,
+      "fill": "#9AA0A8",
+      "align": "center",
+      "progress": 0,
+      "animations": [
+        {
+          "property": "progress",
+          "keyframes": [
+            {
+              "t": 4.7,
+              "value": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 5.3,
+              "value": 1,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 4.7,
+              "value": 1
+            },
+            {
+              "t": 6.8,
+              "value": 1
+            },
+            {
+              "t": 7,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "effect": "tick",
+          "t": 4.7,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 4.755,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 4.809,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 4.864,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 4.918,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 4.973,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 5.027,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 5.082,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 5.136,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 5.191,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 5.245,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 5.3,
+          "volume": 0.34,
+          "pitch": 1.1
+        }
+      ]
+    },
+    {
+      "id": "b2-giant-1",
+      "name": "Beat 2 big lab A",
+      "type": "circle",
+      "x": 1500,
+      "y": 300,
+      "radius": 150,
+      "fill": "#2E2E33",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 8.2,
+              "value": 0
+            },
+            {
+              "t": 10.4,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 12.9,
+              "value": 0.5
+            },
+            {
+              "t": 13.5,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "drift",
+          "ampX": 7,
+          "ampY": 6,
+          "speed": 0.22,
+          "phase": 0.5
+        }
+      ]
+    },
+    {
+      "id": "b2-giant-2",
+      "name": "Beat 2 big lab B",
+      "type": "circle",
+      "x": 1690,
+      "y": 470,
+      "radius": 118,
+      "fill": "#2E2E33",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 8.6,
+              "value": 0
+            },
+            {
+              "t": 10.9,
+              "value": 0.42,
+              "ease": "quintOut"
+            },
+            {
+              "t": 12.9,
+              "value": 0.42
+            },
+            {
+              "t": 13.5,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "drift",
+          "ampX": 6,
+          "ampY": 8,
+          "speed": 0.19,
+          "phase": 2.4
+        }
+      ]
+    },
+    {
+      "id": "b2-giant-3",
+      "name": "Beat 2 big lab C",
+      "type": "circle",
+      "x": 1420,
+      "y": 540,
+      "radius": 96,
+      "fill": "#2E2E33",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 9,
+              "value": 0
+            },
+            {
+              "t": 11.3,
+              "value": 0.36,
+              "ease": "quintOut"
+            },
+            {
+              "t": 12.9,
+              "value": 0.36
+            },
+            {
+              "t": 13.5,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "drift",
+          "ampX": 8,
+          "ampY": 6,
+          "speed": 0.17,
+          "phase": 4.1
+        }
+      ]
+    },
+    {
+      "id": "b2-cluster",
+      "name": "Beat 2 small team cluster",
+      "type": "circle",
+      "x": 560,
+      "y": 640,
+      "radius": 15,
+      "fill": "#F2F2F2",
+      "scale": 0,
+      "opacity": 0,
+      "repeat": {
+        "count": 6,
+        "offsetX": 46,
+        "offsetY": -30,
+        "scaleStep": 0.92,
+        "opacityStep": 0.96,
+        "delay": 0.1
+      },
+      "animations": [
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 7.6,
+              "value": 0
+            },
+            {
+              "t": 8.5,
+              "value": 1,
+              "ease": "backOut"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 7.6,
+              "value": 0
+            },
+            {
+              "t": 8.4,
+              "value": 0.95,
+              "ease": "quintOut"
+            },
+            {
+              "t": 12.7,
+              "value": 0.95
+            },
+            {
+              "t": 13.4,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "drift",
+          "ampX": 11,
+          "ampY": 13,
+          "speed": 0.6,
+          "phase": 0.8
+        },
+        {
+          "kind": "pulse",
+          "property": "scale",
+          "amount": 0.08,
+          "speed": 1.5,
+          "phase": 1.7
+        }
+      ]
+    },
+    {
+      "id": "hero-2",
+      "name": "Coral point — Beat 2 (lands lower-left, anchors team)",
+      "type": "circle",
+      "x": 700,
+      "y": 600,
+      "radius": 7,
+      "fill": "#D97757",
+      "glow": 13,
+      "glowColor": "#D97757",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 6.7,
+              "value": 0
+            },
+            {
+              "t": 7,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 13.2,
+              "value": 1
+            },
+            {
+              "t": 13.6,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 6.7,
+              "value": 700
+            },
+            {
+              "t": 7.8,
+              "value": 560,
+              "ease": "expoInOut"
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 6.7,
+              "value": 600
+            },
+            {
+              "t": 7.8,
+              "value": 640,
+              "ease": "expoInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "drift",
+          "ampX": 9,
+          "ampY": 11,
+          "speed": 0.5,
+          "phase": 2.2
+        },
+        {
+          "kind": "pulse",
+          "property": "scale",
+          "amount": 0.1,
+          "speed": 1.7,
+          "phase": 0.4
+        }
+      ]
+    },
+    {
+      "id": "b2-headline",
+      "name": "Beat 2 headline",
+      "type": "text",
+      "x": 150,
+      "y": 360,
+      "text": "Made for small teams",
+      "font": "sans",
+      "fontSize": 88,
+      "weight": 700,
+      "letterSpacing": -1,
+      "fill": "#F2F2F2",
+      "align": "left",
+      "scale": 0.92,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 8,
+              "value": 0
+            },
+            {
+              "t": 8.8,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 12.7,
+              "value": 1
+            },
+            {
+              "t": 13.3,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 8,
+              "value": 0.92
+            },
+            {
+              "t": 8.9,
+              "value": 1,
+              "ease": "backOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2-caption",
+      "name": "Beat 2 caption",
+      "type": "text",
+      "x": 154,
+      "y": 446,
+      "text": "studio-grade video, no studio needed",
+      "font": "mono",
+      "fontSize": 34,
+      "weight": 400,
+      "letterSpacing": 3,
+      "fill": "#9AA0A8",
+      "align": "left",
+      "progress": 0,
+      "animations": [
+        {
+          "property": "progress",
+          "keyframes": [
+            {
+              "t": 9.4,
+              "value": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 10.2,
+              "value": 1,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 9.4,
+              "value": 1
+            },
+            {
+              "t": 12.7,
+              "value": 1
+            },
+            {
+              "t": 13.3,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "effect": "tick",
+          "t": 9.4,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 9.473,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 9.545,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 9.618,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 9.691,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 9.764,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 9.836,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 9.909,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 9.982,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 10.055,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 10.127,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 10.2,
+          "volume": 0.34,
+          "pitch": 1.1
+        }
+      ]
+    },
+    {
+      "id": "b3-paper",
+      "name": "Beat 3 paper wash",
+      "type": "rect",
+      "x": 960,
+      "y": 540,
+      "w": 1960,
+      "h": 1120,
+      "fill": "#F0EEE6",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 13.5,
+              "value": 0
+            },
+            {
+              "t": 14.1,
+              "value": 1,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 21.6,
+              "value": 1
+            },
+            {
+              "t": 22.2,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b3-ring",
+      "name": "Beat 3 ink ring",
+      "type": "ring",
+      "x": 760,
+      "y": 540,
+      "radius": 250,
+      "strokeWidth": 2,
+      "stroke": "#1F1E1D",
+      "opacity": 0,
+      "sweep": 0,
+      "startAngle": -90,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 14.6,
+              "value": 0
+            },
+            {
+              "t": 15.4,
+              "value": 0.45,
+              "ease": "quintOut"
+            },
+            {
+              "t": 21,
+              "value": 0.45
+            },
+            {
+              "t": 21.6,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "sweep",
+          "keyframes": [
+            {
+              "t": 14.6,
+              "value": 0
+            },
+            {
+              "t": 16.6,
+              "value": 360,
+              "ease": "expoInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "spin",
+          "speed": 3.5
+        }
+      ]
+    },
+    {
+      "id": "b3-sat-sage",
+      "name": "Beat 3 sage satellite",
+      "type": "circle",
+      "x": 880,
+      "y": 470,
+      "radius": 120,
+      "fill": "#7A8B6F",
+      "opacity": 0,
+      "blend": "multiply",
+      "scale": 0,
+      "animations": [
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 15,
+              "value": 0
+            },
+            {
+              "t": 16.2,
+              "value": 1,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 15,
+              "value": 0
+            },
+            {
+              "t": 16.2,
+              "value": 0.6,
+              "ease": "quintOut"
+            },
+            {
+              "t": 19.8,
+              "value": 0.6
+            },
+            {
+              "t": 21.6,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 19.8,
+              "value": 880
+            },
+            {
+              "t": 21.2,
+              "value": 960,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 19.8,
+              "value": 470
+            },
+            {
+              "t": 21.2,
+              "value": 420,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "drift",
+          "ampX": 12,
+          "ampY": 14,
+          "speed": 0.32,
+          "phase": 1
+        }
+      ]
+    },
+    {
+      "id": "b3-sat-slate",
+      "name": "Beat 3 slate satellite",
+      "type": "circle",
+      "x": 660,
+      "y": 620,
+      "radius": 104,
+      "fill": "#7C8EA0",
+      "opacity": 0,
+      "blend": "multiply",
+      "scale": 0,
+      "animations": [
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 15.4,
+              "value": 0
+            },
+            {
+              "t": 16.6,
+              "value": 1,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 15.4,
+              "value": 0
+            },
+            {
+              "t": 16.6,
+              "value": 0.6,
+              "ease": "quintOut"
+            },
+            {
+              "t": 19.8,
+              "value": 0.6
+            },
+            {
+              "t": 21.6,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 19.8,
+              "value": 660
+            },
+            {
+              "t": 21.2,
+              "value": 580,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 19.8,
+              "value": 620
+            },
+            {
+              "t": 21.2,
+              "value": 670,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "drift",
+          "ampX": 14,
+          "ampY": 11,
+          "speed": 0.28,
+          "phase": 3.6
+        }
+      ]
+    },
+    {
+      "id": "hero-3-blob",
+      "name": "Coral protagonist — Beat 3 blob",
+      "type": "blob",
+      "x": 760,
+      "y": 540,
+      "radius": 168,
+      "fill": "#D97757",
+      "wobble": 0.08,
+      "detail": 9,
+      "speed": 0.5,
+      "scale": 0,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 14.2,
+              "value": 0.04
+            },
+            {
+              "t": 15.6,
+              "value": 1,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 21.4,
+              "value": 1
+            },
+            {
+              "t": 22,
+              "value": 0.04,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 14.2,
+              "value": 0
+            },
+            {
+              "t": 14.8,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 21.7,
+              "value": 1
+            },
+            {
+              "t": 22.2,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "scale",
+          "amount": 0.04,
+          "speed": 1.1,
+          "phase": 0.6
+        }
+      ]
+    },
+    {
+      "id": "hero-3-gift",
+      "name": "Coral protagonist — Beat 3 gift point released upward",
+      "type": "circle",
+      "x": 760,
+      "y": 480,
+      "radius": 8,
+      "fill": "#D97757",
+      "glow": 14,
+      "glowColor": "#D97757",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 19.2,
+              "value": 0
+            },
+            {
+              "t": 19.7,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 21.2,
+              "value": 1
+            },
+            {
+              "t": 22,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 19.2,
+              "value": 480
+            },
+            {
+              "t": 19.7,
+              "value": 420,
+              "ease": "quintOut"
+            },
+            {
+              "t": 22,
+              "value": 90,
+              "ease": "expoInOut"
+            }
+          ]
+        },
+        {
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 19.2,
+              "value": 760
+            },
+            {
+              "t": 22,
+              "value": 800,
+              "ease": "easeInOut"
+            }
+          ]
+        },
+        {
+          "property": "radius",
+          "keyframes": [
+            {
+              "t": 19.2,
+              "value": 8
+            },
+            {
+              "t": 22,
+              "value": 5,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "scale",
+          "amount": 0.1,
+          "speed": 1.6,
+          "phase": 0.2
+        }
+      ]
+    },
+    {
+      "id": "hero-3-point",
+      "name": "Coral protagonist — Beat 3 carried point (above paper)",
+      "type": "circle",
+      "x": 560,
+      "y": 640,
+      "radius": 7,
+      "fill": "#D97757",
+      "glow": 0,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 13.3,
+              "value": 0
+            },
+            {
+              "t": 13.5,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 14.4,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 21.6,
+              "value": 0
+            },
+            {
+              "t": 22,
+              "value": 1,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 22.6,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 13.5,
+              "value": 560
+            },
+            {
+              "t": 14.3,
+              "value": 760,
+              "ease": "expoInOut"
+            },
+            {
+              "t": 21.5,
+              "value": 760
+            },
+            {
+              "t": 22,
+              "value": 760
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 13.5,
+              "value": 640
+            },
+            {
+              "t": 14.3,
+              "value": 540,
+              "ease": "expoInOut"
+            },
+            {
+              "t": 21.5,
+              "value": 540
+            },
+            {
+              "t": 22,
+              "value": 540
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "scale",
+          "amount": 0.1,
+          "speed": 1.6,
+          "phase": 0.4
+        }
+      ]
+    },
+    {
+      "id": "b3-headline",
+      "name": "Beat 3 serif headline",
+      "type": "text",
+      "x": 1075,
+      "y": 360,
+      "text": "World-class design",
+      "font": "serif",
+      "fontSize": 64,
+      "weight": 400,
+      "letterSpacing": 0,
+      "fill": "#1F1E1D",
+      "align": "left",
+      "opacity": 0,
+      "scale": 0.95,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 16.4,
+              "value": 0
+            },
+            {
+              "t": 17.3,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 21,
+              "value": 1
+            },
+            {
+              "t": 21.6,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 16.4,
+              "value": 0.95
+            },
+            {
+              "t": 17.4,
+              "value": 1,
+              "ease": "backOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b3-body",
+      "name": "Beat 3 serif body",
+      "type": "text",
+      "x": 1075,
+      "y": 448,
+      "text": "yours to make",
+      "font": "serif",
+      "fontSize": 40,
+      "weight": 400,
+      "letterSpacing": 0,
+      "fill": "#1F1E1D",
+      "align": "left",
+      "opacity": 0,
+      "scale": 0.97,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 17.8,
+              "value": 0
+            },
+            {
+              "t": 18.7,
+              "value": 0.92,
+              "ease": "quintOut"
+            },
+            {
+              "t": 21,
+              "value": 0.92
+            },
+            {
+              "t": 21.6,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 17.8,
+              "value": 0.97
+            },
+            {
+              "t": 18.8,
+              "value": 1,
+              "ease": "backOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b3-caption",
+      "name": "Beat 3 mono caption",
+      "type": "text",
+      "x": 1079,
+      "y": 528,
+      "text": "free, and open to all",
+      "font": "mono",
+      "fontSize": 30,
+      "weight": 400,
+      "letterSpacing": 2,
+      "fill": "#1F1E1D",
+      "align": "left",
+      "progress": 0,
+      "animations": [
+        {
+          "property": "progress",
+          "keyframes": [
+            {
+              "t": 19,
+              "value": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 19.7,
+              "value": 1,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 19,
+              "value": 0.85
+            },
+            {
+              "t": 21.5,
+              "value": 0.85
+            },
+            {
+              "t": 21.9,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "effect": "tick",
+          "t": 19,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 19.064,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 19.127,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 19.191,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 19.255,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 19.318,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 19.382,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 19.445,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 19.509,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 19.573,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 19.636,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 19.7,
+          "volume": 0.34,
+          "pitch": 1.1
+        }
+      ]
+    },
+    {
+      "id": "b3-darkreturn",
+      "name": "Beat 3 dark return wash",
+      "type": "rect",
+      "x": 960,
+      "y": 540,
+      "w": 1960,
+      "h": 1120,
+      "fill": "#060607",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 21.4,
+              "value": 0
+            },
+            {
+              "t": 22,
+              "value": 1,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 22.4,
+              "value": 1
+            },
+            {
+              "t": 22.9,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-linegrid",
+      "name": "Beat 4 line substrate",
+      "type": "linegrid",
+      "x": 820,
+      "y": 540,
+      "w": 1500,
+      "h": 900,
+      "spacing": 90,
+      "stroke": "#2E2E33",
+      "strokeWidth": 1,
+      "dash": 4,
+      "gap": 6,
+      "progress": 0,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "progress",
+          "keyframes": [
+            {
+              "t": 22.4,
+              "value": 0,
+              "ease": "expoInOut"
+            },
+            {
+              "t": 24.6,
+              "value": 1,
+              "ease": "expoInOut"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 22.6,
+              "value": 0
+            },
+            {
+              "t": 23.2,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.8,
+              "value": 0.5
+            },
+            {
+              "t": 32.4,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-core",
+      "name": "Beat 4 Motif core (accumulates)",
+      "type": "circle",
+      "x": 820,
+      "y": 560,
+      "radius": 22,
+      "fill": "#F2F2F2",
+      "scale": 0,
+      "opacity": 0,
+      "glow": 10,
+      "glowColor": "#F2F2F2",
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 22.4,
+              "value": 0
+            },
+            {
+              "t": 23,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.4,
+              "value": 1
+            },
+            {
+              "t": 31.9,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 22.4,
+              "value": 0
+            },
+            {
+              "t": 23.2,
+              "value": 1,
+              "ease": "backOut"
+            },
+            {
+              "t": 25.9,
+              "value": 1
+            },
+            {
+              "t": 26.2,
+              "value": 1.12,
+              "ease": "backOut"
+            },
+            {
+              "t": 28,
+              "value": 1.12
+            },
+            {
+              "t": 28.3,
+              "value": 1.26,
+              "ease": "backOut"
+            },
+            {
+              "t": 30.3,
+              "value": 1.26
+            },
+            {
+              "t": 30.6,
+              "value": 1.4,
+              "ease": "backOut"
+            },
+            {
+              "t": 31.4,
+              "value": 1.4
+            },
+            {
+              "t": 31.9,
+              "value": 1.7,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "scale",
+          "amount": 0.05,
+          "speed": 1.6,
+          "phase": 0.7
+        }
+      ]
+    },
+    {
+      "id": "b4-spokes",
+      "name": "Beat 4 fan-out spokes",
+      "type": "group",
+      "x": 820,
+      "y": 560,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 22.6,
+              "value": 0
+            },
+            {
+              "t": 23,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.7,
+              "value": 1
+            },
+            {
+              "t": 32.2,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "children": [
+        {
+          "id": "spoke",
+          "name": "spoke",
+          "type": "line",
+          "x": 0,
+          "y": 0,
+          "x2": 0,
+          "y2": -230,
+          "stroke": "#2E2E33",
+          "strokeWidth": 1.5,
+          "progress": 0,
+          "animations": [
+            {
+              "property": "progress",
+              "keyframes": [
+                {
+                  "t": 22.8,
+                  "value": 0
+                },
+                {
+                  "t": 23.8,
+                  "value": 1,
+                  "ease": "expoInOut"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "repeat": {
+        "count": 5,
+        "rotate": 72,
+        "delay": 0.12
+      }
+    },
+    {
+      "id": "b4-nodes",
+      "name": "Beat 4 worker nodes",
+      "type": "group",
+      "x": 820,
+      "y": 560,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 23.6,
+              "value": 0
+            },
+            {
+              "t": 24,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.7,
+              "value": 1
+            },
+            {
+              "t": 32.2,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "children": [
+        {
+          "id": "node",
+          "name": "node",
+          "type": "ring",
+          "x": 0,
+          "y": -230,
+          "radius": 18,
+          "strokeWidth": 2,
+          "stroke": "#6E6E73",
+          "sweep": 0,
+          "startAngle": -90,
+          "animations": [
+            {
+              "property": "sweep",
+              "keyframes": [
+                {
+                  "t": 23.6,
+                  "value": 0
+                },
+                {
+                  "t": 24.2,
+                  "value": 360,
+                  "ease": "expoInOut"
+                }
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "kind": "pulse",
+              "property": "opacity",
+              "amount": 0.06,
+              "speed": 1.1,
+              "phase": 1.4
+            }
+          ]
+        }
+      ],
+      "repeat": {
+        "count": 5,
+        "rotate": 72,
+        "delay": 0.1
+      }
+    },
+    {
+      "id": "b4-flash-0",
+      "name": "Beat 4 node flash N0",
+      "type": "circle",
+      "x": 820,
+      "y": 330,
+      "radius": 30,
+      "fill": "#D97757",
+      "opacity": 0,
+      "blend": "lighter",
+      "glow": 14,
+      "glowColor": "#D97757",
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 24.67,
+              "value": 0
+            },
+            {
+              "t": 24.9,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 25.12,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 28.37,
+              "value": 0
+            },
+            {
+              "t": 28.6,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 28.82,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 31.9,
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-flash-1",
+      "name": "Beat 4 node flash N1",
+      "type": "circle",
+      "x": 1039,
+      "y": 489,
+      "radius": 30,
+      "fill": "#D97757",
+      "opacity": 0,
+      "blend": "lighter",
+      "glow": 14,
+      "glowColor": "#D97757",
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 24.95,
+              "value": 0
+            },
+            {
+              "t": 25.18,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 25.4,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.47,
+              "value": 0
+            },
+            {
+              "t": 26.7,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 26.92,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 28.53,
+              "value": 0
+            },
+            {
+              "t": 28.76,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 28.98,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 31.9,
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-flash-2",
+      "name": "Beat 4 node flash N2",
+      "type": "circle",
+      "x": 955,
+      "y": 745,
+      "radius": 30,
+      "fill": "#D97757",
+      "opacity": 0,
+      "blend": "lighter",
+      "glow": 14,
+      "glowColor": "#D97757",
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 25.23,
+              "value": 0
+            },
+            {
+              "t": 25.46,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 25.68,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.67,
+              "value": 0
+            },
+            {
+              "t": 26.9,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 27.12,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 28.69,
+              "value": 0
+            },
+            {
+              "t": 28.92,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 29.14,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 31.9,
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-flash-3",
+      "name": "Beat 4 node flash N3",
+      "type": "circle",
+      "x": 685,
+      "y": 745,
+      "radius": 30,
+      "fill": "#D97757",
+      "opacity": 0,
+      "blend": "lighter",
+      "glow": 14,
+      "glowColor": "#D97757",
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 25.51,
+              "value": 0
+            },
+            {
+              "t": 25.74,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 25.96,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.87,
+              "value": 0
+            },
+            {
+              "t": 27.1,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 27.32,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 28.85,
+              "value": 0
+            },
+            {
+              "t": 29.08,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 29.3,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 31.9,
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-flash-4",
+      "name": "Beat 4 node flash N4",
+      "type": "circle",
+      "x": 601,
+      "y": 489,
+      "radius": 30,
+      "fill": "#D97757",
+      "opacity": 0,
+      "blend": "lighter",
+      "glow": 14,
+      "glowColor": "#D97757",
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 25.79,
+              "value": 0
+            },
+            {
+              "t": 26.02,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 26.24,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 27.07,
+              "value": 0
+            },
+            {
+              "t": 27.3,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 27.52,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 29.01,
+              "value": 0
+            },
+            {
+              "t": 29.24,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 29.46,
+              "value": 0,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 31.9,
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-trail",
+      "name": "Beat 4 loop path",
+      "type": "polyline",
+      "x": 0,
+      "y": 0,
+      "points": [
+        820,
+        330,
+        1039,
+        489,
+        955,
+        745,
+        685,
+        745,
+        601,
+        489,
+        820,
+        330
+      ],
+      "smooth": false,
+      "closed": false,
+      "stroke": "#D97757",
+      "strokeWidth": 2,
+      "opacity": 0,
+      "progress": 0,
+      "animations": [
+        {
+          "property": "progress",
+          "keyframes": [
+            {
+              "t": 24.6,
+              "value": 0
+            },
+            {
+              "t": 26,
+              "value": 1,
+              "ease": "expoInOut"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 24.6,
+              "value": 0
+            },
+            {
+              "t": 25,
+              "value": 0.5,
+              "ease": "quintOut"
+            },
+            {
+              "t": 26.2,
+              "value": 0.6
+            },
+            {
+              "t": 28.3,
+              "value": 0.7
+            },
+            {
+              "t": 31.7,
+              "value": 0.7
+            },
+            {
+              "t": 32.2,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hero-4",
+      "name": "Coral protagonist — Beat 4 prompt token loops the agent ring",
+      "type": "circle",
+      "x": 760,
+      "y": 540,
+      "radius": 7,
+      "fill": "#D97757",
+      "glow": 13,
+      "glowColor": "#D97757",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 21.9,
+              "value": 0
+            },
+            {
+              "t": 22.4,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.9,
+              "value": 1
+            },
+            {
+              "t": 32.4,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 21.9,
+              "value": 760
+            },
+            {
+              "t": 23.4,
+              "value": 820,
+              "ease": "expoInOut"
+            },
+            {
+              "t": 24.6,
+              "value": 820
+            },
+            {
+              "t": 24.9,
+              "value": 820,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 25.18,
+              "value": 1039,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 25.46,
+              "value": 955,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 25.74,
+              "value": 685,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.02,
+              "value": 601,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.2,
+              "value": 820,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.5,
+              "value": 820,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.7,
+              "value": 1039,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.9,
+              "value": 955,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 27.1,
+              "value": 685,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 27.3,
+              "value": 601,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 27.5,
+              "value": 820,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 28.6,
+              "value": 820,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 28.76,
+              "value": 1039,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 28.92,
+              "value": 955,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 29.08,
+              "value": 685,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 29.24,
+              "value": 601,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 29.5,
+              "value": 820,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 30.6,
+              "value": 820
+            },
+            {
+              "t": 31.4,
+              "value": 820
+            },
+            {
+              "t": 32.4,
+              "value": 935,
+              "ease": "expoInOut"
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 21.9,
+              "value": 540
+            },
+            {
+              "t": 23.4,
+              "value": 560,
+              "ease": "expoInOut"
+            },
+            {
+              "t": 24.6,
+              "value": 560
+            },
+            {
+              "t": 24.9,
+              "value": 330,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 25.18,
+              "value": 489,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 25.46,
+              "value": 745,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 25.74,
+              "value": 745,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.02,
+              "value": 489,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.2,
+              "value": 560,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.5,
+              "value": 560,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.7,
+              "value": 489,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 26.9,
+              "value": 745,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 27.1,
+              "value": 745,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 27.3,
+              "value": 489,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 27.5,
+              "value": 560,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 28.6,
+              "value": 330,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 28.76,
+              "value": 489,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 28.92,
+              "value": 745,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 29.08,
+              "value": 745,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 29.24,
+              "value": 489,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 29.5,
+              "value": 560,
+              "ease": "quintInOut"
+            },
+            {
+              "t": 30.6,
+              "value": 560
+            },
+            {
+              "t": 31.4,
+              "value": 330
+            },
+            {
+              "t": 32.4,
+              "value": 300,
+              "ease": "expoInOut"
+            }
+          ]
+        },
+        {
+          "property": "radius",
+          "keyframes": [
+            {
+              "t": 30.6,
+              "value": 7
+            },
+            {
+              "t": 31.4,
+              "value": 9,
+              "ease": "quintOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "scale",
+          "amount": 0.12,
+          "speed": 1.5,
+          "phase": 0.2
+        }
+      ]
+    },
+    {
+      "id": "b4-lbl-0",
+      "name": "Beat 4 node label plan",
+      "type": "text",
+      "x": 820,
+      "y": 290,
+      "text": "plan",
+      "font": "mono",
+      "fontSize": 22,
+      "weight": 400,
+      "letterSpacing": 2,
+      "fill": "#9AA0A8",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 24.7,
+              "value": 0
+            },
+            {
+              "t": 25.3,
+              "value": 0.65,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.6,
+              "value": 0.65
+            },
+            {
+              "t": 32.1,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-lbl-1",
+      "name": "Beat 4 node label build",
+      "type": "text",
+      "x": 1110,
+      "y": 489,
+      "text": "build",
+      "font": "mono",
+      "fontSize": 22,
+      "weight": 400,
+      "letterSpacing": 2,
+      "fill": "#9AA0A8",
+      "align": "left",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 25,
+              "value": 0
+            },
+            {
+              "t": 25.58,
+              "value": 0.65,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.6,
+              "value": 0.65
+            },
+            {
+              "t": 32.1,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-lbl-2",
+      "name": "Beat 4 node label review",
+      "type": "text",
+      "x": 955,
+      "y": 800,
+      "text": "review",
+      "font": "mono",
+      "fontSize": 22,
+      "weight": 400,
+      "letterSpacing": 2,
+      "fill": "#9AA0A8",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 25.3,
+              "value": 0
+            },
+            {
+              "t": 25.86,
+              "value": 0.65,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.6,
+              "value": 0.65
+            },
+            {
+              "t": 32.1,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-lbl-3",
+      "name": "Beat 4 node label verify",
+      "type": "text",
+      "x": 685,
+      "y": 800,
+      "text": "verify",
+      "font": "mono",
+      "fontSize": 22,
+      "weight": 400,
+      "letterSpacing": 2,
+      "fill": "#9AA0A8",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 25.6,
+              "value": 0
+            },
+            {
+              "t": 26.14,
+              "value": 0.65,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.6,
+              "value": 0.65
+            },
+            {
+              "t": 32.1,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-lbl-4",
+      "name": "Beat 4 node label ship",
+      "type": "text",
+      "x": 530,
+      "y": 489,
+      "text": "ship",
+      "font": "mono",
+      "fontSize": 22,
+      "weight": 400,
+      "letterSpacing": 2,
+      "fill": "#9AA0A8",
+      "align": "right",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 25.9,
+              "value": 0
+            },
+            {
+              "t": 26.42,
+              "value": 0.65,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.6,
+              "value": 0.65
+            },
+            {
+              "t": 32.1,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-headline",
+      "name": "Beat 4 headline",
+      "type": "text",
+      "x": 1240,
+      "y": 448,
+      "text": "Write loops,",
+      "font": "sans",
+      "fontSize": 56,
+      "weight": 700,
+      "letterSpacing": -1,
+      "fill": "#F2F2F2",
+      "align": "left",
+      "scale": 0.92,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 26.6,
+              "value": 0
+            },
+            {
+              "t": 27.4,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.6,
+              "value": 1
+            },
+            {
+              "t": 32.1,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 26.6,
+              "value": 0.92
+            },
+            {
+              "t": 27.4,
+              "value": 1,
+              "ease": "backOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-headline-2",
+      "name": "Beat 4 headline line 2",
+      "type": "text",
+      "x": 1240,
+      "y": 510,
+      "text": "not prompts",
+      "font": "sans",
+      "fontSize": 56,
+      "weight": 700,
+      "letterSpacing": -1,
+      "fill": "#F2F2F2",
+      "align": "left",
+      "scale": 0.92,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 26.6,
+              "value": 0
+            },
+            {
+              "t": 27.4,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 31.6,
+              "value": 1
+            },
+            {
+              "t": 32.1,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 26.6,
+              "value": 0.92
+            },
+            {
+              "t": 27.4,
+              "value": 1,
+              "ease": "backOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4-caption",
+      "name": "Beat 4 caption",
+      "type": "text",
+      "x": 1244,
+      "y": 582,
+      "text": "Motif's agents, building 24/7",
+      "font": "mono",
+      "fontSize": 30,
+      "weight": 400,
+      "letterSpacing": 3,
+      "fill": "#9AA0A8",
+      "align": "left",
+      "progress": 0,
+      "animations": [
+        {
+          "property": "progress",
+          "keyframes": [
+            {
+              "t": 27.8,
+              "value": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 28.6,
+              "value": 1,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 27.8,
+              "value": 1
+            },
+            {
+              "t": 31.6,
+              "value": 1
+            },
+            {
+              "t": 32.1,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "effect": "tick",
+          "t": 27.8,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 27.873,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 27.945,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 28.018,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 28.091,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 28.164,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 28.236,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 28.309,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 28.382,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 28.455,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 28.527,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 28.6,
+          "volume": 0.34,
+          "pitch": 1.1
+        }
+      ]
+    },
+    {
+      "id": "b5-ghost-grid",
+      "name": "Beat 5 ghost dotgrid fragment",
+      "type": "dotgrid",
+      "x": 470,
+      "y": 320,
+      "rows": 4,
+      "cols": 5,
+      "spacing": 70,
+      "dotRadius": 2,
+      "fill": "#232329",
+      "rippleAmp": 0.7,
+      "rippleSpeed": 0.4,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 32.9,
+              "value": 0
+            },
+            {
+              "t": 33.9,
+              "value": 0.22,
+              "ease": "quintOut"
+            },
+            {
+              "t": 36.5,
+              "value": 0.22
+            },
+            {
+              "t": 37.5,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "drift",
+          "ampX": 8,
+          "ampY": 6,
+          "speed": 0.3,
+          "phase": 0.9
+        }
+      ]
+    },
+    {
+      "id": "b5-ghost-giant",
+      "name": "Beat 5 ghost grey giant",
+      "type": "circle",
+      "x": 1500,
+      "y": 340,
+      "radius": 96,
+      "fill": "#2E2E33",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 33.1,
+              "value": 0
+            },
+            {
+              "t": 34.1,
+              "value": 0.26,
+              "ease": "quintOut"
+            },
+            {
+              "t": 36.5,
+              "value": 0.26
+            },
+            {
+              "t": 37.5,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "drift",
+          "ampX": 7,
+          "ampY": 9,
+          "speed": 0.2,
+          "phase": 2.7
+        }
+      ]
+    },
+    {
+      "id": "b5-ring",
+      "name": "Beat 5 center ring",
+      "type": "ring",
+      "x": 935,
+      "y": 540,
+      "radius": 150,
+      "strokeWidth": 2,
+      "stroke": "#F2F2F2",
+      "sweep": 0,
+      "startAngle": -90,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 32.7,
+              "value": 0
+            },
+            {
+              "t": 33.5,
+              "value": 0.92,
+              "ease": "quintOut"
+            },
+            {
+              "t": 36.9,
+              "value": 0.92
+            },
+            {
+              "t": 37.9,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "sweep",
+          "keyframes": [
+            {
+              "t": 32.7,
+              "value": 0
+            },
+            {
+              "t": 34.5,
+              "value": 360,
+              "ease": "expoInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "spin",
+          "speed": 5,
+          "phase": 0.5
+        }
+      ]
+    },
+    {
+      "id": "b5-core",
+      "name": "Beat 5 off-white core",
+      "type": "circle",
+      "x": 935,
+      "y": 540,
+      "radius": 19,
+      "fill": "#F2F2F2",
+      "scale": 0,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 32.9,
+              "value": 0
+            },
+            {
+              "t": 33.8,
+              "value": 1,
+              "ease": "backOut"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 32.9,
+              "value": 0
+            },
+            {
+              "t": 33.6,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 37.3,
+              "value": 1
+            },
+            {
+              "t": 38.1,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "scale",
+          "amount": 0.06,
+          "speed": 1.7,
+          "phase": 0.8
+        }
+      ]
+    },
+    {
+      "id": "hero-5",
+      "name": "Coral protagonist — Beat 5 orbits center, then contracts to opening point",
+      "type": "circle",
+      "x": 935,
+      "y": 540,
+      "radius": 9,
+      "fill": "#D97757",
+      "glow": 13,
+      "glowColor": "#D97757",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 32.1,
+              "value": 0
+            },
+            {
+              "t": 32.5,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 38.1,
+              "value": 1
+            },
+            {
+              "t": 38.5,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 32.1,
+              "value": 935
+            },
+            {
+              "t": 37.3,
+              "value": 935
+            },
+            {
+              "t": 38.4,
+              "value": 700,
+              "ease": "expoInOut"
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 32.1,
+              "value": 540
+            },
+            {
+              "t": 37.3,
+              "value": 540
+            },
+            {
+              "t": 38.4,
+              "value": 540,
+              "ease": "expoInOut"
+            }
+          ]
+        },
+        {
+          "property": "radius",
+          "keyframes": [
+            {
+              "t": 32.1,
+              "value": 9
+            },
+            {
+              "t": 37.3,
+              "value": 9
+            },
+            {
+              "t": 38.4,
+              "value": 7,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "orbit",
+          "radius": 150,
+          "speed": 0.6,
+          "phase": -1.5708
+        }
+      ]
+    },
+    {
+      "id": "b5-headline",
+      "name": "Beat 5 headline",
+      "type": "text",
+      "x": 960,
+      "y": 224,
+      "text": "Made with Motif",
+      "font": "sans",
+      "fontSize": 68,
+      "weight": 700,
+      "letterSpacing": -1,
+      "fill": "#F2F2F2",
+      "align": "center",
+      "opacity": 0,
+      "scale": 0.94,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 34.3,
+              "value": 0
+            },
+            {
+              "t": 35.1,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 37.3,
+              "value": 1
+            },
+            {
+              "t": 37.9,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        },
+        {
+          "property": "scale",
+          "keyframes": [
+            {
+              "t": 34.3,
+              "value": 0.94
+            },
+            {
+              "t": 35.2,
+              "value": 1,
+              "ease": "backOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b5-caption",
+      "name": "Beat 5 caption",
+      "type": "text",
+      "x": 960,
+      "y": 866,
+      "text": "every frame",
+      "font": "mono",
+      "fontSize": 34,
+      "weight": 400,
+      "letterSpacing": 4,
+      "fill": "#9AA0A8",
+      "align": "center",
+      "progress": 0,
+      "animations": [
+        {
+          "property": "progress",
+          "keyframes": [
+            {
+              "t": 35.5,
+              "value": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 36.1,
+              "value": 1,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 35.5,
+              "value": 1
+            },
+            {
+              "t": 37.7,
+              "value": 1
+            },
+            {
+              "t": 38,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "effect": "tick",
+          "t": 35.5,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 35.56,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 35.62,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 35.68,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 35.74,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 35.8,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 35.86,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 35.92,
+          "volume": 0.34,
+          "pitch": 1.05
+        },
+        {
+          "effect": "tick",
+          "t": 35.98,
+          "volume": 0.34,
+          "pitch": 1.1
+        },
+        {
+          "effect": "tick",
+          "t": 36.04,
+          "volume": 0.34,
+          "pitch": 1
+        },
+        {
+          "effect": "tick",
+          "t": 36.1,
+          "volume": 0.34,
+          "pitch": 1.05
+        }
+      ]
+    },
+    {
+      "id": "b6-ring",
+      "name": "Beat 6 faint hold ring",
+      "type": "ring",
+      "x": 700,
+      "y": 540,
+      "radius": 210,
+      "strokeWidth": 1.5,
+      "stroke": "#2E2E33",
+      "sweep": 0,
+      "startAngle": -90,
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 39.1,
+              "value": 0
+            },
+            {
+              "t": 39.9,
+              "value": 0.7,
+              "ease": "quintOut"
+            },
+            {
+              "t": 45.9,
+              "value": 0.7
+            },
+            {
+              "t": 46.5,
+              "value": 0.7
+            }
+          ]
+        },
+        {
+          "property": "sweep",
+          "keyframes": [
+            {
+              "t": 39.1,
+              "value": 0
+            },
+            {
+              "t": 40.9,
+              "value": 360,
+              "ease": "expoInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "spin",
+          "speed": 3
+        }
+      ]
+    },
+    {
+      "id": "hero-6",
+      "name": "Coral protagonist — Beat 6 final accent (dot on the i of Motif)",
+      "type": "circle",
+      "x": 700,
+      "y": 540,
+      "radius": 7,
+      "fill": "#D97757",
+      "glow": 5,
+      "glowColor": "#D97757",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 38.7,
+              "value": 0
+            },
+            {
+              "t": 39.1,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 46.1,
+              "value": 1
+            },
+            {
+              "t": 46.5,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 39,
+              "value": 700
+            },
+            {
+              "t": 40.1,
+              "value": 700
+            },
+            {
+              "t": 40.9,
+              "value": 992,
+              "ease": "expoInOut"
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 39,
+              "value": 540
+            },
+            {
+              "t": 40.9,
+              "value": 398,
+              "ease": "expoInOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "scale",
+          "amount": 0.12,
+          "speed": 1.4,
+          "phase": 0.3
+        }
+      ]
+    },
+    {
+      "id": "b6-title",
+      "name": "Beat 6 Motif wordmark (dot assemble)",
+      "type": "dottext",
+      "x": 870,
+      "y": 470,
+      "text": "Motif",
+      "font": "sans",
+      "fontSize": 156,
+      "weight": 700,
+      "spacing": 11,
+      "dotRadius": 3.5,
+      "fill": "#F2F2F2",
+      "progress": 0,
+      "scatter": 140,
+      "seed": 24,
+      "align": "center",
+      "animations": [
+        {
+          "property": "progress",
+          "keyframes": [
+            {
+              "t": 38.5,
+              "value": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 39.5,
+              "value": 1,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 38.3,
+              "value": 0
+            },
+            {
+              "t": 38.5,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 39.5,
+              "value": 1
+            },
+            {
+              "t": 40,
+              "value": 0,
+              "ease": "quintInOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6-wordmark",
+      "name": "Beat 6 Motif wordmark (crisp solid)",
+      "type": "text",
+      "x": 870,
+      "y": 470,
+      "text": "Motif",
+      "font": "sans",
+      "fontSize": 156,
+      "weight": 700,
+      "letterSpacing": 0,
+      "fill": "#F2F2F2",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 39.5,
+              "value": 0
+            },
+            {
+              "t": 40,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 46.1,
+              "value": 1
+            },
+            {
+              "t": 46.5,
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "opacity",
+          "amount": 0.03,
+          "speed": 0.8,
+          "phase": 0.5
+        }
+      ]
+    },
+    {
+      "id": "b6-promise-1",
+      "name": "Beat 6 promise — Coming soon",
+      "type": "text",
+      "x": 420,
+      "y": 660,
+      "text": "Coming soon",
+      "font": "mono",
+      "fontSize": 34,
+      "weight": 400,
+      "letterSpacing": 5,
+      "fill": "#E6E6EA",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 40.7,
+              "value": 0
+            },
+            {
+              "t": 41.4,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 46.1,
+              "value": 1
+            },
+            {
+              "t": 46.5,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 40.7,
+              "value": 684
+            },
+            {
+              "t": 41.4,
+              "value": 660,
+              "ease": "quintOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6-promise-dot-1",
+      "name": "Beat 6 promise separator 1",
+      "type": "text",
+      "x": 600,
+      "y": 654,
+      "text": "·",
+      "font": "mono",
+      "fontSize": 38,
+      "weight": 400,
+      "letterSpacing": 0,
+      "fill": "#6E6E73",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 40.85,
+              "value": 0
+            },
+            {
+              "t": 41.55,
+              "value": 0.7,
+              "ease": "quintOut"
+            },
+            {
+              "t": 46.1,
+              "value": 0.7
+            },
+            {
+              "t": 46.5,
+              "value": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6-promise-2",
+      "name": "Beat 6 promise — Open source",
+      "type": "text",
+      "x": 780,
+      "y": 660,
+      "text": "Open source",
+      "font": "mono",
+      "fontSize": 34,
+      "weight": 400,
+      "letterSpacing": 5,
+      "fill": "#E6E6EA",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 40.85,
+              "value": 0
+            },
+            {
+              "t": 41.55,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 46.1,
+              "value": 1
+            },
+            {
+              "t": 46.5,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 40.85,
+              "value": 684
+            },
+            {
+              "t": 41.55,
+              "value": 660,
+              "ease": "quintOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6-promise-dot-2",
+      "name": "Beat 6 promise separator 2",
+      "type": "text",
+      "x": 960,
+      "y": 654,
+      "text": "·",
+      "font": "mono",
+      "fontSize": 38,
+      "weight": 400,
+      "letterSpacing": 0,
+      "fill": "#6E6E73",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 41,
+              "value": 0
+            },
+            {
+              "t": 41.7,
+              "value": 0.7,
+              "ease": "quintOut"
+            },
+            {
+              "t": 46.1,
+              "value": 0.7
+            },
+            {
+              "t": 46.5,
+              "value": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6-promise-3",
+      "name": "Beat 6 promise — A web app",
+      "type": "text",
+      "x": 1140,
+      "y": 660,
+      "text": "A web app",
+      "font": "mono",
+      "fontSize": 34,
+      "weight": 400,
+      "letterSpacing": 5,
+      "fill": "#E6E6EA",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 41,
+              "value": 0
+            },
+            {
+              "t": 41.7,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 46.1,
+              "value": 1
+            },
+            {
+              "t": 46.5,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 41,
+              "value": 684
+            },
+            {
+              "t": 41.7,
+              "value": 660,
+              "ease": "quintOut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6-promise-dot-3",
+      "name": "Beat 6 promise separator 3",
+      "type": "text",
+      "x": 1320,
+      "y": 654,
+      "text": "·",
+      "font": "mono",
+      "fontSize": 38,
+      "weight": 400,
+      "letterSpacing": 0,
+      "fill": "#6E6E73",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 41.15,
+              "value": 0
+            },
+            {
+              "t": 41.85,
+              "value": 0.7,
+              "ease": "quintOut"
+            },
+            {
+              "t": 46.1,
+              "value": 0.7
+            },
+            {
+              "t": 46.5,
+              "value": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6-promise-4",
+      "name": "Beat 6 promise — Free forever (coral mic-drop)",
+      "type": "text",
+      "x": 1500,
+      "y": 660,
+      "text": "Free forever",
+      "font": "mono",
+      "fontSize": 34,
+      "weight": 400,
+      "letterSpacing": 5,
+      "fill": "#D97757",
+      "align": "center",
+      "opacity": 0,
+      "animations": [
+        {
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 41.15,
+              "value": 0
+            },
+            {
+              "t": 41.85,
+              "value": 1,
+              "ease": "quintOut"
+            },
+            {
+              "t": 46.1,
+              "value": 1
+            },
+            {
+              "t": 46.5,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 41.15,
+              "value": 684
+            },
+            {
+              "t": 41.85,
+              "value": 660,
+              "ease": "quintOut"
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "opacity",
+          "amount": 0.05,
+          "speed": 1,
+          "phase": 0.4
+        }
+      ]
+    }
+  ]
+}

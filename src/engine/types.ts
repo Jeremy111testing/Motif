@@ -158,6 +158,14 @@ export interface Entity {
   rotation?: number; // degrees
   scale?: number;
   opacity?: number; // 0..1
+  /** seconds; entity is not drawn before this scene time */
+  in?: number;
+  /** seconds; entity is not drawn at or after this scene time */
+  out?: number;
+  /** editor-only pitch deck ownership; preserves edited beats during deck structure changes */
+  deckSlideId?: string;
+  /** editor semantic identity for carried actors across deck beats */
+  actorId?: string;
   fill?: string; // css color or 'none'
   stroke?: string; // css color or 'none'
   strokeWidth?: number;
@@ -290,6 +298,26 @@ export interface SceneGradient {
   type?: 'linear' | 'radial';
 }
 
+export type DeckTransitionKind = 'wash' | 'cut';
+
+export interface DeckSlideBoundary {
+  id: string;
+  label: string;
+  role: string;
+  templateId: string;
+  /** inbound transition from the previous slide; omitted for the first slide */
+  transition?: DeckTransitionKind;
+  /** seconds from the start of the composed scene */
+  start: number;
+  /** seconds until the next slide boundary or scene end */
+  duration: number;
+}
+
+export interface SceneDeckMetadata {
+  kind: 'pitch';
+  slides: DeckSlideBoundary[];
+}
+
 export interface Scene {
   name: string;
   width: number;
@@ -308,6 +336,8 @@ export interface Scene {
   seed?: number;
   /** sound design settings; omit for defaults (auto sound on, master 0.8) */
   audio?: SceneAudio;
+  /** editor deck metadata; renderer ignores it */
+  deck?: SceneDeckMetadata;
   entities: Entity[];
 }
 

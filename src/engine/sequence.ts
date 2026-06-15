@@ -1,4 +1,4 @@
-import type { Entity, Keyframe, Scene, Track } from './types';
+import type { DeckTransitionKind, Entity, Keyframe, Scene, SoundCue, Track } from './types';
 import { resolveEntity } from './animate';
 
 /**
@@ -9,7 +9,31 @@ import { resolveEntity } from './animate';
  */
 
 const OVERLAP = 1.0;
-const MAX_DURATION = 40;
+
+type ChainSceneOptions = { transition?: DeckTransitionKind; overlap?: number };
+
+function normalizeOptions(options: ChainSceneOptions | number | undefined): Required<ChainSceneOptions> {
+  if (typeof options === 'number') return { transition: 'wash', overlap: options };
+  return {
+    transition: options?.transition ?? 'wash',
+    overlap: options?.overlap ?? OVERLAP,
+  };
+}
+
+export function chainSceneTiming(a: Pick<Scene, 'duration'>, b: Pick<Scene, 'duration'>, options?: ChainSceneOptions | number) {
+  const { transition, overlap } = normalizeOptions(options);
+  const offset = transition === 'cut' ? a.duration : Math.max(0.5, a.duration - overlap);
+  const duration = offset + b.duration;
+  return {
+    offset,
+    duration,
+    insertedDuration: Math.max(0, duration - offset),
+  };
+}
+
+function shiftCue(cue: SoundCue, offset: number): SoundCue {
+  return typeof cue.t === 'number' ? { ...cue, t: cue.t + offset } : cue;
+}
 
 function shiftTracks(tracks: Track[] | undefined, offset: number): Track[] | undefined {
   if (!tracks) return undefined;
@@ -20,9 +44,28 @@ function shiftTracks(tracks: Track[] | undefined, offset: number): Track[] | und
 }
 
 function shiftEntity(e: Entity, offset: number): Entity {
-  const shifted: Entity = { ...e, animations: shiftTracks(e.animations, offset) };
+  const shifted: Entity = {
+    ...e,
+    in: typeof e.in === 'number' ? e.in + offset : e.in,
+    out: typeof e.out === 'number' ? e.out + offset : e.out,
+    sounds: e.sounds?.map((cue) => shiftCue(cue, offset)),
+    animations: shiftTracks(e.animations, offset),
+  };
   if (e.children) shifted.children = e.children.map((c) => shiftEntity(c, offset));
   return shifted;
+}
+
+function clipEntityOut(e: Entity, boundary: number): Entity {
+  const out = typeof e.out === 'number' ? Math.min(e.out, boundary) : boundary;
+  const clipped: Entity = { ...e, out };
+  if (e.children) clipped.children = e.children.map((child) => clipEntityOut(child, boundary));
+  return clipped;
+}
+
+function ensureEntityStartsAt(e: Entity, start: number): Entity {
+  const next: Entity = { ...e, in: typeof e.in === 'number' ? e.in : start };
+  if (e.children) next.children = e.children.map((child) => ensureEntityStartsAt(child, start));
+  return next;
 }
 
 /** Does this entity start hidden (its first gesture begins at scale/opacity/progress 0)? */
@@ -36,9 +79,22 @@ function startsHidden(e: Entity): boolean {
   return false;
 }
 
-export function chainScenes(a: Scene, b: Scene, overlap = OVERLAP): Scene {
-  const offset = Math.max(0.5, a.duration - overlap);
-  const duration = Math.min(MAX_DURATION, offset + b.duration);
+export function chainScenes(a: Scene, b: Scene, options?: ChainSceneOptions | number): Scene {
+  const { transition, overlap } = normalizeOptions(options);
+  const { offset, duration } = chainSceneTiming(a, b, { transition, overlap });
+
+  if (transition === 'cut') {
+    return {
+      ...a,
+      name: `${a.name} + ${b.name}`,
+      duration,
+      audio: a.audio ?? b.audio,
+      entities: [
+        ...a.entities.map((e) => ({ ...clipEntityOut(e, offset), id: `a-${e.id}` })),
+        ...b.entities.map((e) => ensureEntityStartsAt(shiftEntity({ ...e, id: `b-${e.id}` }, offset), offset)),
+      ],
+    };
+  }
 
   // A's layers: staggered exits across the overlap window
   const exitStartBase = offset - 0.15;

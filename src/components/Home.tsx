@@ -6,8 +6,11 @@ import { applyLogoToScene, fileToDataUrl, getLogo, hasCustomLogo, sceneHasLogoSl
 import { getImage } from '../engine/render';
 import { deleteProject, listProjects, loadProject } from '../projects';
 import { HOME_GOALS } from './homeGoals';
+import { PITCH_DECK_START_TEMPLATE_ID } from '../deck';
+import { resetPitchDeckGuideFlags } from '../onboarding/pitchDeckGuide';
 import { TEMPLATE_INTENTS, getTemplateIntent, templateMatchesIntent, type TemplateIntentId } from '../templates/intent';
 import { templateHandoffFor } from '../templates/handoff';
+import type { SideTab } from '../state/store';
 
 function timeAgo(ts: number): string {
   const s = Math.max(1, Math.round((Date.now() - ts) / 1000));
@@ -85,7 +88,7 @@ function GoalShelf({
   loadGoalTemplate,
   newProject,
 }: {
-  loadGoalTemplate: (templateId: string) => void;
+  loadGoalTemplate: (templateId: string, sideTab?: SideTab) => void;
   newProject: (width: number, height: number) => void;
 }) {
   return (
@@ -100,7 +103,7 @@ function GoalShelf({
             key={goal.id}
             className="goal-card"
             onClick={() => {
-              if (goal.templateId) loadGoalTemplate(goal.templateId);
+              if (goal.templateId) loadGoalTemplate(goal.templateId, goal.sideTab);
               else if (goal.canvas) newProject(goal.canvas.width, goal.canvas.height);
             }}
           >
@@ -117,6 +120,7 @@ function GoalShelf({
 /** The goal-first landing: pick an outcome, a blank canvas, or a template. */
 export function Home() {
   const loadTemplate = useStore((s) => s.loadTemplate);
+  const startDeck = useStore((s) => s.startDeck);
   const select = useStore((s) => s.select);
   const setSideTab = useStore((s) => s.setSideTab);
   const applyLogo = useStore((s) => s.applyLogo);
@@ -147,15 +151,20 @@ export function Home() {
     setLogoPreview(url);
   }
 
-  function loadGoalTemplate(templateId: string) {
+  function loadGoalTemplate(templateId: string, sideTab?: SideTab) {
     const template = TEMPLATES.find((t) => t.id === templateId);
-    if (template) startTemplateFromHome(template);
+    if (template) startTemplateFromHome(template, sideTab);
   }
 
-  function startTemplateFromHome(template: (typeof TEMPLATES)[number]) {
+  function startTemplateFromHome(template: (typeof TEMPLATES)[number], preferredSideTab?: SideTab) {
     const handoff = templateHandoffFor(template, hasCustomLogo());
-    loadTemplate(template);
-    setSideTab(handoff.sideTab);
+    if (preferredSideTab === 'slides' && template.id === PITCH_DECK_START_TEMPLATE_ID) {
+      startDeck(template);
+      resetPitchDeckGuideFlags();
+    } else {
+      loadTemplate(template);
+    }
+    setSideTab(preferredSideTab ?? handoff.sideTab);
     select(handoff.selectedId);
   }
 

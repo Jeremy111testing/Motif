@@ -1,5 +1,6 @@
 import type { Entity, EntityType, Scene } from '../engine/types';
 import { getLogo } from '../logo';
+import { activeDeckSlideAt } from '../deck';
 import { ELEMENTS } from './elements';
 
 export type ElementSpec = (typeof ELEMENTS)[number];
@@ -12,7 +13,7 @@ export function findElementSpec(type: EntityType): ElementSpec | undefined {
   return ELEMENTS.find((spec) => spec.type === type);
 }
 
-export function createElementEntity(spec: ElementSpec, scene: Scene, logoSrc?: string): Entity {
+export function createElementEntity(spec: ElementSpec, scene: Scene, logoSrc?: string, time = 0): Entity {
   const taken = new Set(scene.entities.flatMap((entity) => [entity.id, ...(entity.children ?? []).map((child) => child.id)]));
   let n = 1;
   let id = `${spec.type}-${n}`;
@@ -28,6 +29,8 @@ export function createElementEntity(spec: ElementSpec, scene: Scene, logoSrc?: s
   if (typeof entity.y2 === 'number') entity.y2 += dy;
   if (entity.points) entity.points = entity.points.map((value, index) => value + (index % 2 === 0 ? dx : dy));
   if (entity.logoSlot && !entity.src) entity.src = logoSrc ?? getLogo();
+  const activeSlide = scene.deck?.kind === 'pitch' ? activeDeckSlideAt(scene, time) : null;
+  if (activeSlide) entity.deckSlideId = activeSlide.id;
 
   return entity;
 }

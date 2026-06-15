@@ -6,6 +6,16 @@ import { PRESENCE_TECH_TEMPLATES } from './categories/presence-tech';
 import { WARM_LOGO_TEMPLATES } from './categories/warm-logo';
 import { TITLE_CARD_TEMPLATES } from './categories/title-cards';
 import { GEOMETRY_TEMPLATES } from './categories/geometry';
+import { PASTEL_POP_TEMPLATES } from './categories/pastel-pop';
+import { BOTANICAL_TEMPLATES } from './categories/botanical';
+import { CITRUS_TEMPLATES } from './categories/citrus';
+import { FROST_TEMPLATES } from './categories/frost';
+import { DUSK_TEMPLATES } from './categories/dusk';
+import { SUNRISE_TEMPLATES } from './categories/sunrise';
+import { STUDIO_GRAY_TEMPLATES } from './categories/studio-gray';
+import { INK_PAPER_TEMPLATES } from './categories/ink-paper';
+import { TERRAZZO_TEMPLATES } from './categories/terrazzo';
+import { NEON_NOIR_TEMPLATES } from './categories/neon-noir';
 
 /**
  * Built-in templates. Two house styles:
@@ -684,6 +694,16 @@ export const TEMPLATES: Template[] = [
   ...WARM_LOGO_TEMPLATES,
   ...TITLE_CARD_TEMPLATES,
   ...GEOMETRY_TEMPLATES,
+  ...PASTEL_POP_TEMPLATES,
+  ...BOTANICAL_TEMPLATES,
+  ...CITRUS_TEMPLATES,
+  ...FROST_TEMPLATES,
+  ...DUSK_TEMPLATES,
+  ...SUNRISE_TEMPLATES,
+  ...STUDIO_GRAY_TEMPLATES,
+  ...INK_PAPER_TEMPLATES,
+  ...TERRAZZO_TEMPLATES,
+  ...NEON_NOIR_TEMPLATES,
 ];
 
 /** Gallery ordering: logo reveals lead, then the systematic looks. */
@@ -692,6 +712,16 @@ const CATEGORY_ORDER = [
   'Title cards',
   'Point systems',
   'Geometry',
+  'Pastel pop',
+  'Botanical',
+  'Citrus',
+  'Frost',
+  'Dusk',
+  'Sunrise',
+  'Studio gray',
+  'Ink and paper',
+  'Terrazzo',
+  'Neon noir',
   'Aurora',
   'Presence',
   'Glass',

@@ -73,7 +73,10 @@ export async function ensureImagesLoaded(scene: Scene): Promise<void> {
             imageCache.set(src, img);
             resolve();
           };
-          img.onerror = () => resolve();
+          img.onerror = () => {
+            imageCache.set(src, null);
+            resolve();
+          };
           img.src = src;
         })
     )
@@ -89,6 +92,7 @@ interface DotImageSample {
 }
 
 const dotImageCache = new Map<string, DotImageSample>();
+const dotImageFailures = new Set<string>();
 
 /**
  * Sample a picture into colored dots over a target width. Pixels with enough
@@ -97,6 +101,7 @@ const dotImageCache = new Map<string, DotImageSample>();
  */
 export function sampleImageDots(src: string, targetW: number, step: number): DotImageSample | null {
   const key = `${src.slice(0, 64)}|${src.length}|${Math.round(targetW)}|${Math.round(step)}`;
+  if (dotImageFailures.has(key)) return null;
   const hit = dotImageCache.get(key);
   if (hit) return hit;
   const img = getImage(src);
@@ -110,8 +115,14 @@ export function sampleImageDots(src: string, targetW: number, step: number): Dot
   c.width = cols;
   c.height = rows;
   const g = c.getContext('2d', { willReadFrequently: true })!;
-  g.drawImage(img, 0, 0, cols, rows);
-  const data = g.getImageData(0, 0, cols, rows).data;
+  let data: Uint8ClampedArray;
+  try {
+    g.drawImage(img, 0, 0, cols, rows);
+    data = g.getImageData(0, 0, cols, rows).data;
+  } catch {
+    dotImageFailures.add(key);
+    return null;
+  }
   const colorOf = new Map<string, number>();
   const colors: string[] = [];
   const pts: [number, number, number][] = [];
@@ -796,7 +807,11 @@ function drawEntity(
       const aspect = img.naturalHeight / img.naturalWidth;
       const w = num(e.w, 400);
       const h = num(e.h, w * aspect);
-      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      try {
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      } catch {
+        // Bad imported image handles should not take down preview or export.
+      }
       break;
     }
     case 'dotimage': {

@@ -9,7 +9,8 @@ import { Inspector } from './components/Inspector';
 import { SettingsModal, ExportModal } from './components/Modals';
 import { CommandPalette } from './components/CommandPalette';
 import { ShortcutsOverlay } from './components/ShortcutsOverlay';
-import { importJSON } from './export';
+import { importJSONWithReceipt } from './export';
+import { formatIntakeDoctorLine } from './export/importReceipt';
 import { entranceEndTime } from './engine/autosound';
 
 function SaveButton() {
@@ -39,14 +40,19 @@ export default function App() {
   const setScene = useStore((s) => s.setScene);
   const setView = useStore((s) => s.setView);
   const openImportedScene = useStore((s) => s.openImportedScene);
+  const intakeReceipt = useStore((s) => s.intakeReceipt);
   const showSettings = useStore((s) => s.showSettings);
   const showExport = useStore((s) => s.showExport);
+  const showSafeAreaOverlay = useStore((s) => s.showSafeAreaOverlay);
   const setShowSettings = useStore((s) => s.setShowSettings);
   const setShowExport = useStore((s) => s.setShowExport);
+  const setShowSafeAreaOverlay = useStore((s) => s.setShowSafeAreaOverlay);
+  const setSideTab = useStore((s) => s.setSideTab);
   const past = useStore((s) => s.past);
   const future = useStore((s) => s.future);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -179,17 +185,43 @@ export default function App() {
         <button
           className="btn ghost"
           onClick={async () => {
-            const s = await importJSON();
-            if (s) {
-              openImportedScene(s);
+            setImportError(null);
+            try {
+              const result = await importJSONWithReceipt();
+              if (result) {
+                openImportedScene(result.scene, result.receipt);
+              }
+            } catch (error) {
+              setImportError(error instanceof Error ? error.message : String(error));
             }
           }}
         >
           Open
         </button>
+        {importError && <div className="header-alert" role="alert">{importError}</div>}
+        {!importError && intakeReceipt?.source === 'open' && (
+          <div className={`header-alert intake ${intakeReceipt.doctor.status}`} role="status">
+            <span title={intakeReceipt.message}>
+              {intakeReceipt.label} · {formatIntakeDoctorLine(intakeReceipt)}
+            </span>
+            <button type="button" onClick={() => setSideTab('doctor')}>
+              Review in Doctor
+            </button>
+          </div>
+        )}
         <SaveButton />
         <button className="btn ghost command-button" onClick={() => setShowCommandPalette(true)} title="Command palette (Ctrl/Cmd+K)">
           Command
+        </button>
+        <button
+          className={`btn ghost safe-area-button${showSafeAreaOverlay ? ' on' : ''}`}
+          onClick={() => setShowSafeAreaOverlay(!showSafeAreaOverlay)}
+          aria-pressed={showSafeAreaOverlay}
+          aria-label={showSafeAreaOverlay ? 'Hide safe area overlay' : 'Show safe area overlay'}
+          title="Toggle safe area overlay"
+          data-testid="safe-area-toggle"
+        >
+          Safe area
         </button>
         <div className="header-spacer" />
         <button className="btn ghost icon" title="Undo (Ctrl+Z)" onClick={() => useStore.getState().undo()} disabled={!past.length}>

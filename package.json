@@ -1,13 +1,21 @@
 {
-  "name": "animation-creator",
+  "name": "motif",
   "private": true,
   "version": "0.0.0",
+  "description": "MIT-licensed AI motion studio for intent-aware animations.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "lint": "eslint .",
+    "doctor": "node tools/motif.mjs doctor",
+    "render": "node tools/motif.mjs render",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:ai:reference": "node tools/reference-ai-gateway.mjs --smoke",
+    "test:ai:live": "node tools/ai-gateway-smoke.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -19,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.60.0",
     "@types/node": "^24.12.3",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",

@@ -1,6 +1,7 @@
 import type {
   Behavior,
   BlendMode,
+  DeckSlideBoundary,
   EaseName,
   Entity,
   EntityType,
@@ -9,6 +10,7 @@ import type {
   Repeat,
   Scene,
   SceneAudio,
+  SceneDeckMetadata,
   SceneGradient,
   SoundCue,
   SoundEffect,
@@ -117,7 +119,7 @@ const NUMERIC_ENTITY_KEYS: (keyof Entity & string)[] = [
   'seed',
 ];
 
-const STRING_ENTITY_KEYS: (keyof Entity & string)[] = ['name', 'text', 'font', 'src'];
+const STRING_ENTITY_KEYS: (keyof Entity & string)[] = ['name', 'text', 'font'];
 const COLOR_ENTITY_KEYS: (keyof Entity & string)[] = ['fill', 'stroke', 'glowColor', 'borderFrom', 'borderTo'];
 const BOOLEAN_ENTITY_KEYS: (keyof Entity & string)[] = ['visible', 'smooth', 'closed', 'cursor', 'logoSlot', 'ticks'];
 const NUMERIC_TRACK_PROPERTIES = new Set<string>(['x', 'y', ...NUMERIC_ENTITY_KEYS]);
@@ -160,6 +162,31 @@ function sanitizeCssColor(value: unknown, allowNone = false): string | undefined
   return CSS_COLOR.test(trimmed) ? trimmed : undefined;
 }
 
+function hasControlCharacter(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code <= 31 || code === 127) return true;
+  }
+  return false;
+}
+
+export function sanitizeImageSrc(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const src = value.trim();
+  if (!src || src.includes('\\') || hasControlCharacter(src) || src.startsWith('//')) return undefined;
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(src)) return src;
+  if (src.startsWith('blob:')) return src;
+  if (!/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(src)) return src;
+  if (!/^https?:\/\//i.test(src)) return undefined;
+  const origin = typeof globalThis.location?.origin === 'string' ? globalThis.location.origin : undefined;
+  if (!origin) return undefined;
+  try {
+    return new URL(src).origin === origin ? src : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function sanitizeAudio(value: unknown, fallback?: SceneAudio): SceneAudio | undefined {
   if (typeof value !== 'object' || value === null) return fallback;
   const raw = value as Partial<SceneAudio>;
@@ -168,6 +195,51 @@ function sanitizeAudio(value: unknown, fallback?: SceneAudio): SceneAudio | unde
   if (typeof raw.auto === 'boolean') audio.auto = raw.auto;
   if (typeof raw.theme === 'string' && SOUND_THEMES.has(raw.theme as SoundTheme)) audio.theme = raw.theme as SoundTheme;
   return Object.keys(audio).length ? { ...fallback, ...audio } : fallback;
+}
+
+function sanitizeDeckString(value: unknown, fallback: string, maxLength: number): string {
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim();
+  if (!trimmed || hasControlCharacter(trimmed)) return fallback;
+  return trimmed.slice(0, maxLength);
+}
+
+function sanitizeDeckTransition(value: unknown, fallback?: DeckSlideBoundary['transition']): DeckSlideBoundary['transition'] {
+  if (value === 'wash' || value === 'cut') return value;
+  if (value !== undefined) return 'wash';
+  return fallback;
+}
+
+function sanitizeDeck(value: unknown, duration: number, fallback?: SceneDeckMetadata): SceneDeckMetadata | undefined {
+  if (!isRecord(value)) return fallback;
+  if (value.kind !== 'pitch' || !Array.isArray(value.slides)) return fallback;
+  const slides: DeckSlideBoundary[] = [];
+  const seen = new Set<string>();
+  for (let index = 0; index < value.slides.length && slides.length < 80; index++) {
+    const raw = value.slides[index];
+    if (!isRecord(raw)) continue;
+    const start = finite(raw.start);
+    const slideDuration = finite(raw.duration);
+    if (start === undefined || slideDuration === undefined || slideDuration <= 0) continue;
+    const safeStart = round3(clamp(start, 0, Math.max(0, duration - 0.1)));
+    const safeDuration = round3(clamp(slideDuration, 0.1, Math.max(0.1, duration - safeStart)));
+    const fallbackId = `slide-${slides.length + 1}`;
+    let id = sanitizeDeckString(raw.id, fallbackId, 64).replace(/\s+/g, '-');
+    while (seen.has(id)) id = `${id}-x`;
+    seen.add(id);
+    const fallbackTransition = fallback?.slides.find((slide) => slide.id === id)?.transition;
+    const transition = sanitizeDeckTransition(raw.transition, fallbackTransition);
+    slides.push({
+      id,
+      label: sanitizeDeckString(raw.label, `Slide ${slides.length + 1}`, 48),
+      role: sanitizeDeckString(raw.role, 'Beat', 48),
+      templateId: sanitizeDeckString(raw.templateId, 'unknown', 96),
+      ...(transition ? { transition } : {}),
+      start: safeStart,
+      duration: safeDuration,
+    });
+  }
+  return slides.length ? { kind: 'pitch', slides } : fallback;
 }
 
 function sanitizeEase(value: unknown): Keyframe['ease'] | undefined {
@@ -417,6 +489,8 @@ function sanitizeEntity(
   for (const key of STRING_ENTITY_KEYS) {
     if (typeof raw[key] === 'string') out[key] = raw[key];
   }
+  const src = sanitizeImageSrc(raw.src);
+  if (src) entity.src = src;
   for (const key of COLOR_ENTITY_KEYS) {
     const color = sanitizeCssColor(raw[key], key === 'fill' || key === 'stroke');
     if (color) out[key] = color;
@@ -427,6 +501,19 @@ function sanitizeEntity(
   for (const key of NUMERIC_ENTITY_KEYS) {
     const n = finite(raw[key]);
     if (n !== undefined) out[key] = round3(n);
+  }
+  const inTime = finite(raw.in);
+  const outTime = finite(raw.out);
+  if (inTime !== undefined) entity.in = round3(clamp(inTime, 0, scene.duration));
+  if (outTime !== undefined) entity.out = round3(clamp(outTime, 0, scene.duration));
+  if (typeof entity.in === 'number' && typeof entity.out === 'number' && entity.out < entity.in) {
+    entity.out = entity.in;
+  }
+  if (typeof raw.deckSlideId === 'string' && raw.deckSlideId.trim()) {
+    entity.deckSlideId = raw.deckSlideId.trim();
+  }
+  if (typeof raw.actorId === 'string' && raw.actorId.trim()) {
+    entity.actorId = raw.actorId.trim();
   }
   if (typeof raw.blend === 'string' && BLEND_MODES.has(raw.blend as BlendMode)) entity.blend = raw.blend as BlendMode;
   if (typeof raw.align === 'string' && ALIGNMENTS.has(raw.align as Entity['align'])) entity.align = raw.align as Entity['align'];
@@ -483,6 +570,7 @@ export function sanitizeScene(raw: unknown, fallback?: Scene): Scene {
   scene.palette = sanitizePalette(s.palette) ?? fallback?.palette;
   scene.defaultEase = sanitizeDefaultEase(s.defaultEase) ?? fallback?.defaultEase;
   scene.audio = sanitizeAudio(s.audio, fallback?.audio);
+  scene.deck = sanitizeDeck(s.deck, scene.duration, fallback?.deck);
   const grain = finite(s.grain);
   const seed = finite(s.seed);
   if (grain !== undefined) scene.grain = round3(clamp(grain, 0, 0.2));

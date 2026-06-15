@@ -6,12 +6,13 @@ import { EASINGS } from '../engine/easing';
 import { EFFECT_DEFAULTS, deriveCues, entranceEndTime } from '../engine/autosound';
 import { audioEngine } from '../engine/audio';
 import type { EaseName, Entity, Keyframe, Scene, SoundEffect, Track } from '../engine/types';
+import { activeDeckSlideAt } from '../deck';
 
 const ROW_H = 26; // px per track sub-row (and per collapsed entity row)
 const SNAP = 0.05; // seconds — drag snap grid (hold Shift to disable)
 const EASE_NAMES = Object.keys(EASINGS) as EaseName[];
 const BASE_PROPS = ['x', 'y', 'scale', 'opacity', 'rotation'];
-const NON_ANIMATABLE = new Set(['seed']);
+const NON_ANIMATABLE = new Set(['seed', 'in', 'out']);
 const EFFECTS = Object.keys(EFFECT_DEFAULTS) as SoundEffect[];
 
 /** Friendly names for the ease picker — the motion vocabulary, not the math. */
@@ -271,6 +272,84 @@ function RetimeBar({ pxPerSec, duration }: { pxPerSec: number; duration: number 
   );
 }
 
+function clipWindow(entity: Entity, duration: number) {
+  const start = typeof entity.in === 'number' ? Math.max(0, Math.min(duration, entity.in)) : 0;
+  const end = typeof entity.out === 'number' ? Math.max(0, Math.min(duration, entity.out)) : duration;
+  return {
+    start,
+    end: Math.max(start, end),
+    custom: typeof entity.in === 'number' || typeof entity.out === 'number',
+  };
+}
+
+function startClipDrag(e: ReactPointerEvent, entityId: string, edge: 'in' | 'out', startT: number, pxPerSec: number, duration: number) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (pxPerSec <= 0) return;
+  const st = useStore.getState();
+  st.select(entityId);
+  const startX = e.clientX;
+  let moved = false;
+  const move = (ev: PointerEvent) => {
+    const dx = ev.clientX - startX;
+    if (!moved && Math.abs(dx) < 3) return;
+    moved = true;
+    const t = snapT(startT + dx / pxPerSec, duration, !ev.shiftKey);
+    useStore.getState().setEntityClipRange(entityId, { [edge]: t }, false);
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    if (moved) useStore.getState().commit();
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
+
+function ClipBar({
+  entity,
+  duration,
+  pxPerSec,
+  selected,
+}: {
+  entity: Entity;
+  duration: number;
+  pxPerSec: number;
+  selected: boolean;
+}) {
+  if (pxPerSec <= 0) return null;
+  const range = clipWindow(entity, duration);
+  if (!selected && !range.custom) return null;
+  const label = `${entity.name || entity.id} clip ${range.start.toFixed(2)}-${range.end.toFixed(2)}s`;
+  return (
+    <div
+      className={`tl-clip${selected ? ' selected' : ''}${range.custom ? ' custom' : ''}`}
+      style={{ left: range.start * pxPerSec, width: Math.max(6, (range.end - range.start) * pxPerSec) }}
+      title={selected ? `${label}. Drag handles to trim; hold Shift to disable snapping.` : label}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        useStore.getState().select(entity.id);
+      }}
+    >
+      <span className="tl-clip-fill" />
+      {selected && (
+        <>
+          <span
+            className="tl-clip-handle in"
+            aria-label={`Trim ${entity.name || entity.id} in`}
+            onPointerDown={(event) => startClipDrag(event, entity.id, 'in', range.start, pxPerSec, duration)}
+          />
+          <span
+            className="tl-clip-handle out"
+            aria-label={`Trim ${entity.name || entity.id} out`}
+            onPointerDown={(event) => startClipDrag(event, entity.id, 'out', range.end, pxPerSec, duration)}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 function Ruler({ duration, pxPerSec }: { duration: number; pxPerSec: number }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -339,6 +418,37 @@ function bakeAndSelect(scene: Scene, entityId: string, ghostT: number) {
     }
   });
   st.selectCue({ entityId: top.id, index: best });
+}
+
+function DeckMarkerLane({ scene, pxPerSec }: { scene: Scene; pxPerSec: number }) {
+  const time = useStore((s) => s.time);
+  const slides = scene.deck?.kind === 'pitch' ? scene.deck.slides : [];
+  const active = activeDeckSlideAt(scene, time);
+  if (!slides.length) return null;
+
+  return (
+    <div className="tl-deckrow" aria-label="Deck slide markers">
+      {slides.map((slide) => {
+        const left = slide.start * pxPerSec;
+        const end = Math.min(scene.duration, slide.start + slide.duration);
+        const width = Math.max(20, (end - slide.start) * pxPerSec);
+        return (
+          <button
+            key={slide.id}
+            className={`tl-deck-marker${active?.id === slide.id ? ' active' : ''}`}
+            style={{ left, width }}
+            title={`${slide.label} / ${slide.role} / ${slide.start.toFixed(1)}-${end.toFixed(1)}s`}
+            onClick={() => {
+              useStore.getState().setPlaying(false);
+              useStore.getState().setTime(slide.start);
+            }}
+          >
+            <span>{slide.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 function SoundLane({ scene, pxPerSec, duration }: { scene: Scene; pxPerSec: number; duration: number }) {
@@ -633,6 +743,7 @@ export function Timeline() {
   }
 
   const rows = [...entities].reverse(); // match LayersPanel order (topmost first)
+  const deckSlides = scene.deck?.kind === 'pitch' ? scene.deck.slides : [];
 
   // the entity that "+ cue" targets: the selected layer (group children resolve to their group)
   const cueTargetId = selectedId && selectedId !== BACKGROUND_ID ? selectedId.split(':')[0] : null;
@@ -641,7 +752,7 @@ export function Timeline() {
   /** Marquee select: drag on empty timeline space sweeps up keyframes. */
   function onAreaDown(e: ReactPointerEvent<HTMLDivElement>) {
     const tgt = e.target as HTMLElement;
-    if (tgt.closest('.tl-kf, .tl-cue, .tl-ghost, .tl-ruler, .tl-addrow, .tl-selbar, select, button, input')) return;
+    if (tgt.closest('.tl-kf, .tl-cue, .tl-ghost, .tl-clip, .tl-ruler, .tl-deck-marker, .tl-addrow, .tl-selbar, select, button, input')) return;
     if (pxPerSec <= 0) return;
     e.preventDefault();
     const area = areaRef.current;
@@ -703,6 +814,11 @@ export function Timeline() {
         <div className="tl-body">
           <div className="tl-rail">
             <div className="tl-rail-spacer" />
+            {deckSlides.length > 0 && (
+              <div className="tl-rail-row deck">
+                <span className="tl-rail-name">Slides</span>
+              </div>
+            )}
             {entities.length > 0 && (
               <div className="tl-rail-row sound">
                 <span className="tl-rail-name">Sound</span>
@@ -737,6 +853,7 @@ export function Timeline() {
           <div className="tl-area">
             <div className="tl-area-in" ref={areaRef} onPointerDown={onAreaDown}>
               <Ruler duration={duration} pxPerSec={pxPerSec} />
+              <DeckMarkerLane scene={scene} pxPerSec={pxPerSec} />
               {entities.length > 0 && <SoundLane scene={scene} pxPerSec={pxPerSec} duration={duration} />}
               {entities.length === 0 && (
                 <div className="tl-empty">No elements yet — add layers or describe an animation; keyframes appear here.</div>
@@ -746,6 +863,7 @@ export function Timeline() {
                 const tracks = trackRows(e);
                 return (
                   <div key={e.id} className="tl-row" style={{ height: rowHeight(e, isSel) }}>
+                    <ClipBar entity={e} duration={duration} pxPerSec={pxPerSec} selected={isSel} />
                     {!isSel ? (
                       // consolidated row: every keyframe of every track (incl. group children)
                       <div className="tl-subrow">

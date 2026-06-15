@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sanitizeScene } from './sceneSanitizer';
 import type { Scene } from './types';
 
@@ -16,6 +16,10 @@ const baseScene: Scene = {
 };
 
 describe('sanitizeScene', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('migrates minimal imported scene JSON into a renderable scene', () => {
     const next = sanitizeScene({ entities: [{ type: 'circle' }] });
 
@@ -66,11 +70,26 @@ describe('sanitizeScene', () => {
       palette: ['#d97757', 'bad', '#D97757', '#4D9FFF'],
       defaultEase: 'expoInOut',
       audio: { theme: 'pulse', master: 2, auto: true },
+      deck: {
+        kind: 'pitch',
+        slides: [
+          { id: 'opener', label: 'Opener', role: 'Thesis', templateId: 'tc-kicker-headline', transition: 'wipe', start: 0, duration: 4 },
+          { id: 'opener', label: 'Product', role: 'Demo beat', templateId: 'gl-hotkey', transition: 'cut', start: 5.9, duration: 20 },
+          { id: 'bad', label: 'Bad', role: 'Bad', templateId: 'bad', start: Number.NaN, duration: 1 },
+        ],
+      },
     });
 
     expect(next.palette).toEqual(['#D97757', '#4D9FFF']);
     expect(next.defaultEase).toBe('expoInOut');
     expect(next.audio).toEqual({ theme: 'pulse', master: 1, auto: true });
+    expect(next.deck).toEqual({
+      kind: 'pitch',
+      slides: [
+        { id: 'opener', label: 'Opener', role: 'Thesis', templateId: 'tc-kicker-headline', transition: 'wash', start: 0, duration: 4 },
+        { id: 'opener-x', label: 'Product', role: 'Demo beat', templateId: 'gl-hotkey', transition: 'cut', start: 5.9, duration: 0.1 },
+      ],
+    });
   });
 
   it('merges partial audio metadata with the edit fallback', () => {
@@ -83,6 +102,26 @@ describe('sanitizeScene', () => {
     );
 
     expect(next.audio).toEqual({ theme: 'mech', master: 0.7, auto: false });
+  });
+
+  it('preserves deck metadata from the edit fallback when a model omits it', () => {
+    const fallback: Scene = {
+      ...baseScene,
+      deck: {
+        kind: 'pitch',
+        slides: [{ id: 'opener-1', label: 'Opener', role: 'Thesis', templateId: 'tc-kicker-headline', start: 0, duration: 6 }],
+      },
+    };
+
+    const next = sanitizeScene(
+      {
+        ...baseScene,
+        name: 'Edited without deck block',
+      },
+      fallback
+    );
+
+    expect(next.deck).toEqual(fallback.deck);
   });
 
   it('rejects non-finite scene metadata before render or export sees it', () => {
@@ -144,6 +183,8 @@ describe('sanitizeScene', () => {
           type: 'circle',
           x: Number.NaN,
           y: Infinity,
+          in: -2,
+          out: 9,
           opacity: Number.NaN,
           blend: 'copy',
           radius: 40,
@@ -200,7 +241,7 @@ describe('sanitizeScene', () => {
 
     expect(next.entities).toHaveLength(1);
     const entity = next.entities[0];
-    expect(entity).toMatchObject({ id: 'motion', type: 'circle', x: 540, y: 960, radius: 40 });
+    expect(entity).toMatchObject({ id: 'motion', type: 'circle', x: 540, y: 960, in: 0, out: 3, radius: 40 });
     expect(entity.opacity).toBeUndefined();
     expect(entity.blend).toBeUndefined();
     expect(entity.fill).toBeUndefined();
@@ -230,6 +271,61 @@ describe('sanitizeScene', () => {
         property: 'glowColor',
         keyframes: [{ t: 1, value: '#FFFFFF' }],
       },
+    ]);
+  });
+
+  it('preserves valid entity clip ranges and collapses inverted ranges safely', () => {
+    const next = sanitizeScene({
+      duration: 8,
+      entities: [
+        { id: 'late', type: 'circle', in: 2.1234, out: 5.9876 },
+        { id: 'bad-range', type: 'circle', in: 6, out: 3 },
+      ],
+    });
+
+    expect(next.entities[0]).toMatchObject({ id: 'late', in: 2.123, out: 5.988 });
+    expect(next.entities[1]).toMatchObject({ id: 'bad-range', in: 6, out: 6 });
+  });
+
+  it('preserves valid carried actor ids and drops invalid actor metadata', () => {
+    const next = sanitizeScene({
+      entities: [
+        { id: 'carried', type: 'circle', actorId: ' product-mark ' },
+        { id: 'blank', type: 'circle', actorId: '   ' },
+        { id: 'numeric', type: 'circle', actorId: 123 },
+      ],
+    });
+
+    expect(next.entities[0]).toMatchObject({ id: 'carried', actorId: 'product-mark' });
+    expect(next.entities[1].actorId).toBeUndefined();
+    expect(next.entities[2].actorId).toBeUndefined();
+  });
+
+  it('keeps safe image sources and drops remote or executable imports', () => {
+    vi.stubGlobal('location', { origin: 'http://localhost:5173' });
+
+    const next = sanitizeScene({
+      entities: [
+        { id: 'relative', type: 'image', src: '/uploads/logo.png' },
+        { id: 'same-origin', type: 'image', src: 'http://localhost:5173/assets/logo.png' },
+        { id: 'data', type: 'image', src: 'data:image/png;base64,AAAA' },
+        { id: 'blob', type: 'dotimage', src: 'blob:http://localhost:5173/asset' },
+        { id: 'remote', type: 'image', src: 'https://example.com/logo.png' },
+        { id: 'script', type: 'image', src: 'javascript:alert(1)' },
+        { id: 'html-data', type: 'image', src: 'data:text/html;base64,AAAA' },
+        { id: 'protocol-relative', type: 'image', src: '//example.com/logo.png' },
+      ],
+    });
+
+    expect(next.entities.map((entity) => [entity.id, entity.src])).toEqual([
+      ['relative', '/uploads/logo.png'],
+      ['same-origin', 'http://localhost:5173/assets/logo.png'],
+      ['data', 'data:image/png;base64,AAAA'],
+      ['blob', 'blob:http://localhost:5173/asset'],
+      ['remote', undefined],
+      ['script', undefined],
+      ['html-data', undefined],
+      ['protocol-relative', undefined],
     ]);
   });
 

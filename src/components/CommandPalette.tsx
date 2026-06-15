@@ -1,13 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { COMMANDS, filterCommands, type CommandId, type CommandSpec } from '../commands';
 import { useStore } from '../state/store';
+import { PITCH_DECK_START_TEMPLATE_ID } from '../deck';
+import { resetPitchDeckGuideFlags, showPitchDeckGuide } from '../onboarding/pitchDeckGuide';
+import { TEMPLATES } from '../templates';
 import { createElementEntity, findElementSpec } from './addElement';
 
 interface CommandPaletteProps {
   onClose: () => void;
 }
 
-function commandWithState(command: CommandSpec, playing: boolean, canUndo: boolean, canRedo: boolean): CommandSpec {
+function commandWithState(
+  command: CommandSpec,
+  playing: boolean,
+  canUndo: boolean,
+  canRedo: boolean,
+  showSafeAreaOverlay: boolean
+): CommandSpec {
   if (command.id === 'play-pause') {
     return {
       ...command,
@@ -23,6 +32,13 @@ function commandWithState(command: CommandSpec, playing: boolean, canUndo: boole
     return { ...command, disabled: !canRedo };
   }
 
+  if (command.id === 'toggle-safe-area') {
+    return {
+      ...command,
+      title: showSafeAreaOverlay ? 'Hide Safe Area' : 'Show Safe Area',
+    };
+  }
+
   return command;
 }
 
@@ -30,7 +46,7 @@ function addPaletteElement(type: 'text' | 'image') {
   const spec = findElementSpec(type);
   if (!spec) return;
   const state = useStore.getState();
-  const entity = createElementEntity(spec, state.scene);
+  const entity = createElementEntity(spec, state.scene, undefined, state.time);
   state.setScene({ ...state.scene, entities: [...state.scene.entities, entity] });
   state.select(entity.id);
 }
@@ -68,6 +84,27 @@ function runCommand(id: CommandId) {
       state.setView('editor');
       state.setSideTab('templates');
       break;
+    case 'open-slides':
+      state.setView('editor');
+      state.setSideTab('slides');
+      break;
+    case 'show-pitch-guide': {
+      const hasPitchDeck = state.scene.deck?.kind === 'pitch';
+      if (!hasPitchDeck) {
+        const opener = TEMPLATES.find((template) => template.id === PITCH_DECK_START_TEMPLATE_ID);
+        if (opener) {
+          state.startDeck(opener);
+          resetPitchDeckGuideFlags();
+        } else {
+          state.setView('editor');
+        }
+      } else {
+        state.setView('editor');
+      }
+      state.setSideTab('slides');
+      showPitchDeckGuide();
+      break;
+    }
     case 'open-elements':
       state.setView('editor');
       state.setSideTab('elements');
@@ -79,6 +116,14 @@ function runCommand(id: CommandId) {
     case 'open-layers':
       state.setView('editor');
       state.setSideTab('layers');
+      break;
+    case 'open-doctor':
+      state.setView('editor');
+      state.setSideTab('doctor');
+      break;
+    case 'toggle-safe-area':
+      state.setView('editor');
+      state.setShowSafeAreaOverlay(!state.showSafeAreaOverlay);
       break;
     case 'open-assist':
       state.setView('editor');
@@ -114,10 +159,11 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   const playing = useStore((s) => s.playing);
   const pastCount = useStore((s) => s.past.length);
   const futureCount = useStore((s) => s.future.length);
+  const showSafeAreaOverlay = useStore((s) => s.showSafeAreaOverlay);
 
   const commands = useMemo(() => {
-    return COMMANDS.map((command) => commandWithState(command, playing, pastCount > 0, futureCount > 0));
-  }, [playing, pastCount, futureCount]);
+    return COMMANDS.map((command) => commandWithState(command, playing, pastCount > 0, futureCount > 0, showSafeAreaOverlay));
+  }, [playing, pastCount, futureCount, showSafeAreaOverlay]);
   const visibleCommands = useMemo(() => filterCommands(commands, query), [commands, query]);
   const activeIndex = Math.min(active, Math.max(visibleCommands.length - 1, 0));
 

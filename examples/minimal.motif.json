@@ -1,0 +1,28 @@
+{
+  "name": "Minimal Motif Example",
+  "width": 640,
+  "height": 360,
+  "duration": 1,
+  "fps": 60,
+  "background": "transparent",
+  "palette": ["#FF4D6D", "#0A0A0B"],
+  "entities": [
+    {
+      "id": "dot",
+      "type": "circle",
+      "name": "Center dot",
+      "x": 320,
+      "y": 180,
+      "radius": 56,
+      "fill": "#FF4D6D",
+      "behaviors": [
+        {
+          "kind": "pulse",
+          "property": "scale",
+          "amount": 0.12,
+          "speed": 1
+        }
+      ]
+    }
+  ]
+}

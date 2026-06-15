@@ -54,6 +54,12 @@ export interface ResolvedEntity extends Entity {
 
 const TAU = Math.PI * 2;
 
+export function isEntityInRange(entity: Pick<Entity, 'in' | 'out'>, t: number): boolean {
+  if (typeof entity.in === 'number' && t < entity.in) return false;
+  if (typeof entity.out === 'number' && t >= entity.out) return false;
+  return true;
+}
+
 /**
  * Resolve an entity's animated state at time t:
  * base props → keyframe tracks → procedural behaviors.
@@ -109,5 +115,6 @@ export function resolveEntity(entity: Entity, t: number): ResolvedEntity {
     }
   }
 
+  if (!isEntityInRange(entity, t)) e.opacity = 0;
   return e;
 }

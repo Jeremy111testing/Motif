@@ -203,3 +203,13 @@ First, a coordination check: backlog #4 (default ease + whole-track ease) **was 
 Verified live: saved a renamed System Map → stored as `user-my-custom-map` under "Your templates" with all 9 entities; the category appears in the filter; opening the card loads the full scene back as a template (fresh projectId); module delete clears it. Tests + lint + build green, no console errors. Committed.
 
 **The 10-idea dogfood backlog is now fully landed** — 8 shipped by this loop (stagger, blank canvas, palette, repeat recipes, copy/paste style+entities, behaviors inspector, bounds→edge snap/align, save-as-template), placement fixes folded into cycle 9, and #4 shipped by the parallel sprint. Remaining queue is discoverability: shortcut overlay, right-click context menu.
+
+## Cycle 19 — 2026-06-12
+
+**Shipped: the keyboard shortcut overlay.** Press **?** in the editor for a two-column cheat sheet of all 21 bindings across six groups (Playback, Select, Edit, Arrange, Clipboard, Canvas — including the mouse gestures: marquee, edge snap, wheel zoom/pan, double-click text). Closes on ?, Escape, backdrop, or ✕. The editor finally teaches its own power.
+
+**Fix found en route:** the keydown handler's modal-focus check (`target.closest`) threw for non-element event targets, killing *every* keyboard shortcut once such an event fired — now guarded.
+
+Verified live: ? opens (6 groups, 21 rows), ? toggles closed, Escape closes. Tests + lint + build green, no console errors. Committed.
+
+**Next queue:** right-click context menu; then a fresh hard-look critique pass (the standing /goal cadence) — the original queue is empty.

@@ -13,8 +13,11 @@ describe('command registry', () => {
 
   it('finds commands by product intent keywords', () => {
     expect(filterCommands(COMMANDS, 'reel')[0]?.id).toBe('new-vertical');
-    expect(filterCommands(COMMANDS, 'brand')[0]?.id).toBe('add-logo-image');
+    expect(filterCommands(COMMANDS, 'brand kit')[0]?.id).toBe('open-logo');
     expect(filterCommands(COMMANDS, 'ai edit')[0]?.id).toBe('open-assist');
+    expect(filterCommands(COMMANDS, 'pitch deck')[0]?.id).toBe('open-slides');
+    expect(filterCommands(COMMANDS, 'first run guide')[0]?.id).toBe('show-pitch-guide');
+    expect(filterCommands(COMMANDS, 'safe area')[0]?.id).toBe('toggle-safe-area');
   });
 
   it('returns the starter set for an empty query', () => {

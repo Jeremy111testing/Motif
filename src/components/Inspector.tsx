@@ -45,6 +45,74 @@ function paintFieldsFor(type: EntityType): FieldDef[] {
   });
 }
 
+function clipRangeLabel(entity: Entity): string | null {
+  const hasIn = typeof entity.in === 'number';
+  const hasOut = typeof entity.out === 'number';
+  if (!hasIn && !hasOut) return null;
+  if (hasIn && hasOut) return `Clip range ${entity.in!.toFixed(2)}s to ${entity.out!.toFixed(2)}s`;
+  if (hasIn) return `Visible from ${entity.in!.toFixed(2)}s`;
+  return `Visible until ${entity.out!.toFixed(2)}s`;
+}
+
+function ClipSection({ entity, duration, time }: { entity: Entity; duration: number; time: number }) {
+  const setEntityClipRange = useStore((s) => s.setEntityClipRange);
+  const trimEntityToPlayhead = useStore((s) => s.trimEntityToPlayhead);
+  const clipLabel = clipRangeLabel(entity) ?? 'Visible for full scene';
+
+  function update(edge: 'in' | 'out', raw: string) {
+    if (raw.trim() === '') {
+      setEntityClipRange(entity.id, { [edge]: null });
+      return;
+    }
+    const value = Number.parseFloat(raw);
+    if (!Number.isNaN(value)) setEntityClipRange(entity.id, { [edge]: value });
+  }
+
+  return (
+    <>
+      <div className="field-group-title">Clip</div>
+      <div className="clip-section" aria-label="Clip range">
+        <div className="field">
+          <label>In</label>
+          <input
+            type="number"
+            min={0}
+            max={duration}
+            step={0.05}
+            value={entity.in ?? ''}
+            placeholder="0"
+            onChange={(e) => update('in', e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label>Out</label>
+          <input
+            type="number"
+            min={0}
+            max={duration}
+            step={0.05}
+            value={entity.out ?? ''}
+            placeholder={duration.toFixed(2)}
+            onChange={(e) => update('out', e.target.value)}
+          />
+        </div>
+        <div className="clip-actions">
+          <button className="btn ghost" onClick={() => trimEntityToPlayhead(entity.id, 'in')} title={`Set in to ${time.toFixed(2)}s`}>
+            Set in
+          </button>
+          <button className="btn ghost" onClick={() => trimEntityToPlayhead(entity.id, 'out')} title={`Set out to ${time.toFixed(2)}s`}>
+            Set out
+          </button>
+          <button className="btn ghost" onClick={() => setEntityClipRange(entity.id, { in: null, out: null })}>
+            Clear
+          </button>
+        </div>
+        <div className="clip-status">{clipLabel}</div>
+      </div>
+    </>
+  );
+}
+
 const TYPE_FIELDS: Record<EntityType, FieldDef[]> = {
   circle: [{ key: 'radius', label: 'Radius', kind: 'number', step: 5, min: 0 }],
   ring: [
@@ -1076,6 +1144,7 @@ function SceneInspector() {
 
 export function Inspector() {
   const scene = useStore((s) => s.scene);
+  const time = useStore((s) => s.time);
   const selectedId = useStore((s) => s.selectedId);
   const multiCount = useStore((s) => s.selectedIds.length);
   const removeEntity = useStore((s) => s.removeEntity);
@@ -1084,6 +1153,7 @@ export function Inspector() {
   const updateEntity = useStore((s) => s.updateEntity);
   const copyStyle = useStore((s) => s.copyStyle);
   const pasteStyle = useStore((s) => s.pasteStyle);
+  const fitSelectionToSafeArea = useStore((s) => s.fitSelectionToSafeArea);
 
   // resolves top-level ids and "group:child" paths; the view-entity carries
   // the path as its id so every existing field handler routes correctly
@@ -1121,6 +1191,14 @@ export function Inspector() {
               />
             </div>
             <AnimateSection entity={entity} />
+            <ClipSection entity={entity} duration={scene.duration} time={time} />
+            {(entity.type === 'text' || entity.type === 'dottext') && (
+              <div className="inspector-actions safe-area-actions">
+                <button className="btn" onClick={() => fitSelectionToSafeArea()} title="Move this text layer into the title safe area">
+                  Fit inside safe area
+                </button>
+              </div>
+            )}
             <BehaviorsSection entity={entity} />
             <div className="field-group-title">Transform</div>
             {COMMON.map((f) => (

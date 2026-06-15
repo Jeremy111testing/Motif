@@ -2,7 +2,7 @@ import type { Entity, Scene } from '../engine/types';
 import type { Template } from './index';
 import { getTemplateIntent } from './intent';
 
-export type TemplateHandoffSideTab = 'templates' | 'elements' | 'logo' | 'layers' | 'assist';
+export type TemplateHandoffSideTab = 'templates' | 'slides' | 'elements' | 'logo' | 'layers' | 'assist';
 
 export interface TemplateHandoff {
   sideTab: TemplateHandoffSideTab;

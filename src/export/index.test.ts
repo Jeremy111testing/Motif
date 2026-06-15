@@ -48,7 +48,11 @@ describe('parseImportedScene', () => {
     vi.useFakeTimers();
     const clicks: string[] = [];
     const revokeObjectURL = vi.fn();
-    const createObjectURL = vi.fn(() => 'blob:motif-json');
+    let capturedJson: Blob | null = null;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      capturedJson = blob;
+      return 'blob:motif-json';
+    });
     vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
     vi.stubGlobal('document', {
       createElement: (tag: string) => {
@@ -63,7 +67,7 @@ describe('parseImportedScene', () => {
       },
     });
 
-    const { exportJSON } = await import('./index');
+    const { exportJSON, parseImportedScene } = await import('./index');
     const result = exportJSON(scene);
 
     expect(result).toMatchObject({
@@ -76,8 +80,44 @@ describe('parseImportedScene', () => {
     expect(result.size).toBeGreaterThan(20);
     expect(clicks).toEqual(['export-result.motif.json']);
     expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(capturedJson).not.toBeNull();
+    const reopened = parseImportedScene(await capturedJson!.text());
+    expect(reopened).toMatchObject({
+      name: 'Export Result',
+      width: 640,
+      height: 360,
+      duration: 2,
+      fps: 30,
+      background: '#0A0A0B',
+    });
     vi.advanceTimersByTime(5000);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:motif-json');
+  });
+
+  it('rejects invalid imported files instead of treating them as cancel', async () => {
+    const fileInput: {
+      type?: string;
+      accept?: string;
+      files?: Array<{ text: () => Promise<string> }>;
+      onchange?: () => Promise<void> | void;
+      click: ReturnType<typeof vi.fn>;
+    } = {
+      files: [{ text: async () => '{ "name": "Not a scene" }' }],
+      click: vi.fn(),
+    };
+    vi.stubGlobal('document', {
+      createElement: (tag: string) => {
+        expect(tag).toBe('input');
+        return fileInput;
+      },
+    });
+
+    const { importJSON } = await import('./index');
+    const promise = importJSON();
+    await fileInput.onchange?.();
+
+    await expect(promise).rejects.toThrow('Could not open Motif JSON: Scene has no entities array');
+    expect(fileInput.click).toHaveBeenCalledOnce();
   });
 
   it('returns actual download metadata for PNG exports', async () => {
@@ -229,13 +269,37 @@ describe('parseImportedScene', () => {
     expect(Object.keys(zip).sort()).toEqual(['frame_00001.png', 'manifest.json']);
     const manifest = JSON.parse(strFromU8(zip['manifest.json']));
     expect(manifest).toMatchObject({
+      format: 'png-seq',
+      kind: 'png-sequence',
       name: 'Export Result',
+      filename: 'export-result-frames.zip',
       fps: 1,
       frames: 1,
       width: 320,
       height: 180,
       duration: 1,
       loop: false,
+      transparent: false,
+      framePattern: 'frame_%05d.png',
+      source: {
+        width: 640,
+        height: 360,
+        duration: 1,
+        fps: 30,
+        background: '#0A0A0B',
+      },
+      output: {
+        width: 320,
+        height: 180,
+        fit: 'native',
+        scale: 0.5,
+      },
+      receipt: {
+        schema: 'motif.exportReceipt.v1',
+        status: 'clean',
+        label: 'Doctor check: Clean',
+        doctor: { ok: true, summary: { total: 0, errors: 0, warnings: 0, infos: 0 } },
+      },
     });
     vi.advanceTimersByTime(10000);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:motif-zip');

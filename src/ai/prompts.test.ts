@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { buildEditPrompt, buildGeneratePrompt, workspaceContextForScene } from './prompts';
+import { buildEditPrompt, buildGeneratePrompt, SCENE_SYSTEM_PROMPT, workspaceContextForScene } from './prompts';
+
+describe('SCENE_SYSTEM_PROMPT', () => {
+  it('teaches entity clip ranges without making them keyframe-track properties', () => {
+    expect(SCENE_SYSTEM_PROMPT).toContain('in/out are lifetime gates');
+    expect(SCENE_SYSTEM_PROMPT).toContain('"in" is inclusive; "out" is exclusive');
+    expect(SCENE_SYSTEM_PROMPT).toContain('do not rely on a late first');
+    expect(SCENE_SYSTEM_PROMPT).not.toContain('ALL numeric fields are animatable');
+  });
+});
 
 describe('buildGeneratePrompt', () => {
   it('includes workspace context for new scenes on the current canvas', () => {
@@ -27,6 +36,38 @@ describe('buildGeneratePrompt', () => {
     expect(prompt).toContain('"palette"');
     expect(prompt).toContain('"defaultEase": "quintOut"');
     expect(prompt).toContain('"loopMode": "bounce"');
+  });
+
+  it('can include saved brand kit defaults without edit-only scope', () => {
+    const prompt = buildGeneratePrompt('make a branded product reveal', {
+      workspace: workspaceContextForScene(
+        {
+          width: 1920,
+          height: 1080,
+          fps: 60,
+          background: '#101014',
+          palette: ['#0A0A0B'],
+        },
+        false,
+        'wrap'
+      ),
+      sceneDefaults: {
+        palette: ['#0A0A0B'],
+        brandKit: {
+          name: 'DeckCo',
+          palette: ['#0A0A0B', '#FF3366'],
+          headingFont: 'serif',
+          bodyFont: 'mono',
+          hasLogo: true,
+        },
+      },
+    });
+
+    expect(prompt).toContain('"brandKit"');
+    expect(prompt).toContain('"name": "DeckCo"');
+    expect(prompt).toContain('"bodyFont": "mono"');
+    expect(prompt).not.toContain('primarySelection');
+    expect(prompt).not.toContain('sourceTemplate');
   });
 });
 

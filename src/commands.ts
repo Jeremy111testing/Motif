@@ -7,9 +7,13 @@ export type CommandId =
   | 'add-text'
   | 'add-logo-image'
   | 'open-templates'
+  | 'open-slides'
+  | 'show-pitch-guide'
   | 'open-elements'
   | 'open-logo'
   | 'open-layers'
+  | 'toggle-safe-area'
+  | 'open-doctor'
   | 'open-assist'
   | 'open-settings'
   | 'open-export'
@@ -81,11 +85,39 @@ export const COMMANDS: CommandSpec[] = [
     keywords: ['objects', 'selection', 'arrange', 'stack'],
   },
   {
+    id: 'toggle-safe-area',
+    title: 'Safe Area Overlay',
+    detail: 'Show title and action safe bounds on the stage',
+    group: 'Workspace',
+    keywords: ['safe area', 'title safe', 'action safe', 'overlay', 'bounds', 'guide'],
+  },
+  {
+    id: 'open-doctor',
+    title: 'Scene Doctor',
+    detail: 'Review scene diagnostics and jump to issues',
+    group: 'Workspace',
+    keywords: ['doctor', 'qa', 'lint', 'diagnostics', 'safe area', 'contrast', 'collision', 'leak'],
+  },
+  {
     id: 'open-templates',
     title: 'Templates',
     detail: 'Browse editable product motion starters',
     group: 'Workspace',
     keywords: ['gallery', 'starter', 'chain', 'remix'],
+  },
+  {
+    id: 'open-slides',
+    title: 'Slides',
+    detail: 'Assemble an animated pitch deck timeline',
+    group: 'Workspace',
+    keywords: ['deck', 'pitch', 'presentation', 'slides', 'investor', 'story'],
+  },
+  {
+    id: 'show-pitch-guide',
+    title: 'First Run Guide',
+    detail: 'Resume the guided pitch deck path',
+    group: 'Workspace',
+    keywords: ['guide', 'guided', 'onboarding', 'first run', 'deck', 'pitch', 'finish'],
   },
   {
     id: 'open-elements',
@@ -96,10 +128,10 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     id: 'open-logo',
-    title: 'Logo',
-    detail: 'Upload or replace brand artwork',
+    title: 'Brand Kit',
+    detail: 'Save and apply logo, palette, and type',
     group: 'Workspace',
-    keywords: ['brand', 'asset', 'upload', 'mark'],
+    keywords: ['brand', 'kit', 'logo', 'palette', 'type', 'font', 'asset', 'upload', 'mark'],
   },
   {
     id: 'save-project',

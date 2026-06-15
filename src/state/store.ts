@@ -1,14 +1,30 @@
 import { create } from 'zustand';
-import type { EaseName, Entity, Keyframe, Scene, SoundCue, Track } from '../engine/types';
+import type { DeckTransitionKind, EaseName, Entity, Keyframe, Scene, SoundCue, Track } from '../engine/types';
 import { resolveEntity } from '../engine/animate';
 import { boundsOf } from '../engine/bounds';
 import { deriveEntityCues } from '../engine/autosound';
 import { TEMPLATES, cloneScene, type Template } from '../templates';
 import { applyLogoToScene, getLogo, setLogo } from '../logo';
+import { applyBrandKitToScene, loadBrandKit, saveBrandLogo, type BrandKitProfile } from '../brandKit';
 import { PRESETS } from '../engine/presets';
 import { DEFAULT_EASE, applyEaseToTrack as applyEaseToTrackData } from '../engine/tracks';
 import { chainScenes } from '../engine/sequence';
+import { shiftRectIntoSafeArea, textEntityRect } from '../engine/safeArea';
+import { applySceneRepair as applySceneRepairToScene, type SceneRepairItem, type SceneRepairResult } from '../engine/sceneRepairs';
+import {
+  activeDeckSlideAt,
+  appendPitchDeckScene,
+  carryEntitiesToNextSlide,
+  carryEntitiesToRemainingSlides,
+  deletePitchDeckSlide,
+  linkDeckActors,
+  movePitchDeckSlide,
+  resizePitchDeckSlide,
+  startPitchDeckScene,
+  unlinkDeckActors,
+} from '../deck';
 import { getCurrentProjectId, loadProject, saveProject, setCurrentProjectId } from '../projects';
+import { refreshIntakeReceipt, type IntakeDoctorReceipt } from '../export/importReceipt';
 import { AUTOSAVE_KEY, recoverAutosave } from './autosave';
 
 /** Sentinel selection id for the scene background pseudo-layer. */
@@ -34,12 +50,13 @@ export function sameKf(a: SelectedKf, b: SelectedKf): boolean {
 /** How the loop returns to the start: 'bounce' plays the scene forward then in
  *  reverse for a mirror loop. 'wrap' jumps straight back to 0. Bounce is the default. */
 export type LoopMode = 'bounce' | 'wrap';
+export type SideTab = 'templates' | 'slides' | 'elements' | 'logo' | 'layers' | 'doctor' | 'assist';
 
 interface MotifState {
   /** 'home' is the template gallery; 'editor' is the workspace */
   view: 'home' | 'editor';
   /** active sidebar tab in the editor */
-  sideTab: 'templates' | 'elements' | 'logo' | 'layers' | 'assist';
+  sideTab: SideTab;
   scene: Scene;
   selectedId: string | null;
   /** multi-selection (shift-click); selectedId is the primary = last clicked */
@@ -48,6 +65,8 @@ interface MotifState {
   selectedKfs: SelectedKf[];
   /** selected sound cue in the timeline's sound lane (null = none) */
   selectedCue: SelectedCue | null;
+  /** transition used when adding the next pitch deck slide */
+  deckAppendTransition: DeckTransitionKind;
   playing: boolean;
   /** current playhead in seconds — updated by the stage's rAF loop via setTime */
   time: number;
@@ -58,6 +77,8 @@ interface MotifState {
 
   aiBusy: boolean;
   aiError: string | null;
+  /** Latest import/Assist intake receipt for this session; not persisted into scene JSON */
+  intakeReceipt: IntakeDoctorReceipt | null;
   /** history for undo/redo (serialized scenes) */
   past: string[];
   future: string[];
@@ -65,6 +86,7 @@ interface MotifState {
   showTemplates: boolean;
   showSettings: boolean;
   showExport: boolean;
+  showSafeAreaOverlay: boolean;
 
   /** template this scene was opened from in the current session; not persisted into scene JSON */
   sourceTemplateId: string | null;
@@ -73,26 +95,54 @@ interface MotifState {
   /** flips for a moment after a save so the UI can acknowledge it */
   savedAt: number;
   setView: (v: 'home' | 'editor') => void;
-  setSideTab: (t: 'templates' | 'elements' | 'logo' | 'layers' | 'assist') => void;
+  setSideTab: (t: SideTab) => void;
   /** start a truly blank project at the given canvas size (fresh history, no projectId) */
   newProject: (width: number, height: number) => void;
   /** open a template in the editor (with the current logo applied to its slots) */
   loadTemplate: (tpl: Template) => void;
+  /** start the pitch deck workflow from its opener template */
+  startDeck: (tpl: Template) => void;
   /** append a template to the current scene with a choreographed crossfade */
   chainTemplate: (tpl: Template) => void;
+  /** choose how the next appended or duplicated deck slide enters */
+  setDeckAppendTransition: (transition: DeckTransitionKind) => void;
+  /** Append a fresh instance of an existing deck slide's source template. */
+  duplicateDeckSlide: (slideId: string) => boolean;
+  /** Move a pitch deck slide earlier or later without regenerating its edited layers. */
+  moveDeckSlide: (slideId: string, dir: -1 | 1) => boolean;
+  /** Resize a pitch deck slide and reflow following boundaries without regenerating edited layers. */
+  resizeDeckSlide: (slideId: string, duration: number) => boolean;
+  /** Delete a pitch deck slide and retime the remaining edited layers. */
+  deleteDeckSlide: (slideId: string) => boolean;
+  /** Clone selected layers into the next deck slide as the same semantic actor. */
+  carrySelectionToNextSlide: (ids?: string[]) => boolean;
+  /** Clone selected layers into every later deck slide as the same semantic actor. */
+  carrySelectionToRemainingSlides: (ids?: string[]) => boolean;
+  /** Link selected top-level deck clips as the same semantic actor. */
+  linkSelectionAsActor: (ids?: string[], actorId?: string) => boolean;
+  /** Clear actor identity from the selected top-level clips only. */
+  unlinkSelectionFromActor: (ids?: string[]) => boolean;
   /** save the working scene as a project (creates one on first save) */
   saveCurrentProject: () => void;
   /** open a saved project in the editor */
   openProject: (id: string) => void;
   /** open imported .motif.json as a fresh unsaved project, so Save cannot overwrite the previous project */
-  openImportedScene: (scene: Scene) => void;
+  openImportedScene: (scene: Scene, receipt?: IntakeDoctorReceipt | null) => void;
+  /** replace the session-only import/Assist intake receipt */
+  setIntakeReceipt: (receipt: IntakeDoctorReceipt | null) => void;
   /** store the uploaded logo and point every slot in the current scene at it */
   applyLogo: (src: string) => void;
+  /** Apply the active brand kit to logo slots, scene palette, and text fonts. */
+  applyBrandKit: (profile: BrandKitProfile) => void;
   setScene: (s: Scene, recordHistory?: boolean) => void;
   /** mutate scene without pushing history (used mid-drag); call commit() after */
   setSceneLive: (s: Scene) => void;
   commit: () => void;
   updateEntity: (id: string, patch: Partial<Entity>, recordHistory?: boolean) => void;
+  /** Set or clear entity clip boundaries, clamped to scene duration and kept ordered. */
+  setEntityClipRange: (id: string, patch: { in?: number | null; out?: number | null }, recordHistory?: boolean) => void;
+  /** Set one clip boundary to the current playhead in a normal undoable edit. */
+  trimEntityToPlayhead: (id: string, edge: 'in' | 'out') => void;
   removeEntity: (id: string) => void;
   /** Delete many layers at once (top-level ids and "group:child" paths; one undo step).
    *  A group whose last child is deleted is dissolved with it. */
@@ -113,6 +163,10 @@ interface MotifState {
   /** Line the multi-selected top-level layers up with the primary: 'x'/'y'
    *  align centers, 'left'/'right'/'top'/'bottom' align bounds edges (tracks shift too). */
   alignSelection: (axis: 'x' | 'y' | 'left' | 'right' | 'top' | 'bottom') => void;
+  /** Move the selected text/dottext layer just enough to clear the title safe area. */
+  fitSelectionToSafeArea: () => boolean;
+  /** Apply one deterministic Scene Doctor repair from the intake/Doctor queue. */
+  applySceneRepair: (item: SceneRepairItem) => SceneRepairResult;
   /** Space the multi-selected top-level layers evenly between the two outermost (3+ layers). */
   distributeSelection: (axis: 'x' | 'y') => void;
   moveEntity: (id: string, dir: 1 | -1) => void;
@@ -197,6 +251,8 @@ interface MotifState {
   setShowTemplates: (b: boolean) => void;
   setShowSettings: (b: boolean) => void;
   setShowExport: (b: boolean) => void;
+  setShowSafeAreaOverlay: (b: boolean) => void;
+  toggleSafeAreaOverlay: () => void;
 }
 
 const MAX_HISTORY = 80;
@@ -210,6 +266,46 @@ export function findEntityByPath(scene: Scene, id: string): Entity | undefined {
   if (!id.includes(':')) return scene.entities.find((e) => e.id === id);
   const [gid, cid] = id.split(':');
   return scene.entities.find((e) => e.id === gid)?.children?.find((c) => c.id === cid);
+}
+
+function assignDeckSlide(entity: Entity, slideId: string): Entity {
+  const next: Entity = { ...entity, deckSlideId: slideId };
+  if (entity.children) next.children = entity.children.map((child) => assignDeckSlide(child, slideId));
+  return next;
+}
+
+function roundSceneTime(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
+function clampSceneTime(value: number, duration: number): number {
+  return roundSceneTime(Math.max(0, Math.min(duration, Number.isFinite(value) ? value : 0)));
+}
+
+function entityClipPatch(
+  entity: Entity,
+  patch: { in?: number | null; out?: number | null },
+  duration: number
+): Pick<Entity, 'in' | 'out'> {
+  let start = typeof entity.in === 'number' ? clampSceneTime(entity.in, duration) : undefined;
+  let end = typeof entity.out === 'number' ? clampSceneTime(entity.out, duration) : undefined;
+  const touchesIn = Object.prototype.hasOwnProperty.call(patch, 'in');
+  const touchesOut = Object.prototype.hasOwnProperty.call(patch, 'out');
+
+  if (touchesIn) start = patch.in === null || patch.in === undefined ? undefined : clampSceneTime(patch.in, duration);
+  if (touchesOut) end = patch.out === null || patch.out === undefined ? undefined : clampSceneTime(patch.out, duration);
+
+  if (start !== undefined && end !== undefined && end < start) {
+    if (touchesIn && !touchesOut) end = start;
+    else start = end;
+  }
+
+  return { in: start, out: end };
+}
+
+function slideTime(slide: { start: number; duration: number }, offset = 0): number {
+  const max = slide.start + Math.max(0, slide.duration - 0.001);
+  return Math.max(slide.start, Math.min(max, slide.start + Math.max(0, offset)));
 }
 
 /** Shift an entity's base x/y AND its x/y keyframe tracks by (dx, dy), so
@@ -246,6 +342,13 @@ export function replaceEntityByPath(scene: Scene, id: string, next: Entity): Sce
       e.id === gid && e.children ? { ...e, children: e.children.map((c) => (c.id === cid ? next : c)) } : e
     ),
   };
+}
+
+function absolutePositionForPath(scene: Scene, id: string, entity: Entity): { x: number; y: number } {
+  if (!id.includes(':')) return { x: entity.x, y: entity.y };
+  const [groupId] = id.split(':');
+  const group = scene.entities.find((item) => item.id === groupId);
+  return { x: (group?.x ?? 0) + entity.x, y: (group?.y ?? 0) + entity.y };
 }
 
 /**
@@ -316,6 +419,13 @@ const TYPOGRAPHY_KEYS = new Set<string>(['font', 'fontSize', 'weight', 'letterSp
 const fallbackScene = cloneScene(TEMPLATES[0].scene);
 const recoveredAutosave = recoverAutosave((key) => localStorage.getItem(key), fallbackScene);
 
+function templateSceneWithBrand(tpl: Template): Scene {
+  const brandKit = loadBrandKit();
+  if (brandKit?.logo) return applyBrandKitToScene(cloneScene(tpl.scene), brandKit);
+  const scene = applyLogoToScene(cloneScene(tpl.scene), getLogo());
+  return brandKit ? applyBrandKitToScene(scene, brandKit) : scene;
+}
+
 export const useStore = create<MotifState>((set, get) => ({
   view: recoveredAutosave ? 'editor' : 'home',
   sideTab: 'templates',
@@ -325,6 +435,7 @@ export const useStore = create<MotifState>((set, get) => ({
   selectedId: null,
   selectedIds: [],
   selectedKfs: [], selectedCue: null,
+  deckAppendTransition: 'wash',
   playing: true,
   time: 0,
   loop: true,
@@ -333,16 +444,19 @@ export const useStore = create<MotifState>((set, get) => ({
 
   aiBusy: false,
   aiError: null,
+  intakeReceipt: null,
   past: [],
   future: [],
 
   showTemplates: false,
   showSettings: false,
   showExport: false,
+  showSafeAreaOverlay: false,
   sourceTemplateId: recoveredAutosave ? null : TEMPLATES[0].id,
 
   setView: (v) => set({ view: v }),
   setSideTab: (t) => set({ sideTab: t }),
+  setDeckAppendTransition: (transition) => set({ deckAppendTransition: transition }),
 
   newProject: (width, height) => {
     setCurrentProjectId(null);
@@ -357,16 +471,18 @@ export const useStore = create<MotifState>((set, get) => ({
       selectedIds: [],
       selectedKfs: [],
       selectedCue: null,
+      showSafeAreaOverlay: false,
       time: 0,
       direction: 1,
       playing: false,
       projectId: null,
       sourceTemplateId: null,
+      intakeReceipt: null,
     });
   },
 
   loadTemplate: (tpl) => {
-    const scene = applyLogoToScene(cloneScene(tpl.scene), getLogo());
+    const scene = templateSceneWithBrand(tpl);
     get().setScene(scene, false);
     setCurrentProjectId(null);
     set({
@@ -376,6 +492,7 @@ export const useStore = create<MotifState>((set, get) => ({
       selectedIds: [],
       selectedKfs: [],
       selectedCue: null,
+      showSafeAreaOverlay: false,
       past: [],
       future: [],
       time: 0,
@@ -383,17 +500,240 @@ export const useStore = create<MotifState>((set, get) => ({
       playing: true,
       projectId: null,
       sourceTemplateId: tpl.id,
+      intakeReceipt: null,
+    });
+  },
+
+  startDeck: (tpl) => {
+    const scene = startPitchDeckScene(templateSceneWithBrand(tpl), tpl);
+    get().setScene(scene, false);
+    setCurrentProjectId(null);
+    set({
+      view: 'editor',
+      sideTab: 'slides',
+      selectedId: null,
+      selectedIds: [],
+      selectedKfs: [],
+      selectedCue: null,
+      showSafeAreaOverlay: false,
+      past: [],
+      future: [],
+      time: 0,
+      direction: 1,
+      playing: true,
+      projectId: null,
+      sourceTemplateId: tpl.id,
+      intakeReceipt: null,
     });
   },
 
   chainTemplate: (tpl) => {
-    const { scene } = get();
-    const incoming = applyLogoToScene(cloneScene(tpl.scene), getLogo());
-    const merged = chainScenes(scene, incoming);
+    const { scene, deckAppendTransition } = get();
+    const incoming = templateSceneWithBrand(tpl);
+    const transition = scene.deck?.kind === 'pitch' ? deckAppendTransition : undefined;
+    const merged = scene.deck?.kind === 'pitch' ? appendPitchDeckScene(scene, tpl, incoming, { transition }) : chainScenes(scene, incoming);
     get().setScene(merged);
     // park the playhead just before the handoff so the transition previews
-    const handoff = Math.max(0, scene.duration - 1.6);
+    const handoff = Math.max(0, scene.duration - (transition === 'cut' ? 0.2 : 1.6));
     set({ selectedId: null, selectedIds: [], selectedKfs: [], selectedCue: null, time: handoff, direction: 1, playing: true, sourceTemplateId: tpl.id });
+  },
+
+  duplicateDeckSlide: (slideId) => {
+    const { scene, deckAppendTransition } = get();
+    const slide = scene.deck?.kind === 'pitch' ? scene.deck.slides.find((item) => item.id === slideId) : null;
+    if (!slide) return false;
+    const template = TEMPLATES.find((item) => item.id === slide.templateId);
+    if (!template) return false;
+    const incoming = templateSceneWithBrand(template);
+    const merged = appendPitchDeckScene(scene, template, incoming, { transition: deckAppendTransition });
+    get().setScene(merged);
+    const handoff = Math.max(0, scene.duration - (deckAppendTransition === 'cut' ? 0.2 : 1.6));
+    set({
+      selectedId: null,
+      selectedIds: [],
+      selectedKfs: [],
+      selectedCue: null,
+      time: handoff,
+      direction: 1,
+      playing: true,
+      sourceTemplateId: template.id,
+    });
+    return true;
+  },
+
+  moveDeckSlide: (slideId, dir) => {
+    const { scene, time } = get();
+    const activeBefore = activeDeckSlideAt(scene, time);
+    const activeOffset = activeBefore ? time - activeBefore.start : 0;
+    const next = movePitchDeckSlide(scene, slideId, dir);
+    if (!next) return false;
+
+    get().setScene(next);
+    const nextSlides = next.deck?.kind === 'pitch' ? next.deck.slides : [];
+    const moved = nextSlides.find((slide) => slide.id === slideId);
+    const target = (activeBefore && nextSlides.find((slide) => slide.id === activeBefore.id)) ?? moved ?? nextSlides[0] ?? null;
+    set({
+      selectedId: null,
+      selectedIds: [],
+      selectedKfs: [],
+      selectedCue: null,
+      time: target ? slideTime(target, activeOffset) : 0,
+      direction: 1,
+      playing: false,
+      sideTab: 'slides',
+    });
+    return true;
+  },
+
+  resizeDeckSlide: (slideId, duration) => {
+    const { scene, time } = get();
+    const activeBefore = activeDeckSlideAt(scene, time);
+    const activeOffset = activeBefore ? time - activeBefore.start : 0;
+    const next = resizePitchDeckSlide(scene, slideId, duration);
+    if (!next) return false;
+
+    get().setScene(next);
+    const nextSlides = next.deck?.kind === 'pitch' ? next.deck.slides : [];
+    const resized = nextSlides.find((slide) => slide.id === slideId);
+    const target = (activeBefore && nextSlides.find((slide) => slide.id === activeBefore.id)) ?? resized ?? nextSlides[0] ?? null;
+    set({
+      selectedId: null,
+      selectedIds: [],
+      selectedKfs: [],
+      selectedCue: null,
+      time: target ? slideTime(target, activeOffset) : 0,
+      direction: 1,
+      playing: false,
+      sideTab: 'slides',
+    });
+    return true;
+  },
+
+  deleteDeckSlide: (slideId) => {
+    const { scene, time } = get();
+    const slides = scene.deck?.kind === 'pitch' ? scene.deck.slides : [];
+    const deletedIndex = slides.findIndex((slide) => slide.id === slideId);
+    const activeBefore = activeDeckSlideAt(scene, time);
+    const activeOffset = activeBefore ? time - activeBefore.start : 0;
+    const next = deletePitchDeckSlide(scene, slideId);
+    if (!next) return false;
+
+    get().setScene(next);
+    const nextSlides = next.deck?.kind === 'pitch' ? next.deck.slides : [];
+    const keptActive = activeBefore?.id !== slideId ? nextSlides.find((slide) => slide.id === activeBefore?.id) : null;
+    const fallback = nextSlides[Math.min(Math.max(deletedIndex, 0), nextSlides.length - 1)] ?? nextSlides.at(-1) ?? null;
+    const target = keptActive ?? fallback;
+    set({
+      selectedId: null,
+      selectedIds: [],
+      selectedKfs: [],
+      selectedCue: null,
+      time: target ? slideTime(target, keptActive ? activeOffset : 0) : 0,
+      direction: 1,
+      playing: false,
+      sideTab: 'slides',
+    });
+    return true;
+  },
+
+  carrySelectionToNextSlide: (idsArg) => {
+    const { scene, time, selectedIds, selectedId } = get();
+    const ids = (idsArg ?? (selectedIds.length ? selectedIds : selectedId ? [selectedId] : [])).filter(
+      (id) => id !== BACKGROUND_ID && !id.includes(':')
+    );
+    if (!ids.length) return false;
+
+    const activeBefore = activeDeckSlideAt(scene, time);
+    const activeOffset = activeBefore ? time - activeBefore.start : 0;
+    const result = carryEntitiesToNextSlide(scene, ids, time);
+    if (!result?.carriedIds.length) return false;
+
+    get().setScene(result.scene);
+    const targetSlide =
+      result.scene.deck?.kind === 'pitch'
+        ? result.scene.deck.slides.find((slide) => slide.id === result.targetSlideId)
+        : undefined;
+    set({
+      selectedId: result.carriedIds.at(-1) ?? null,
+      selectedIds: result.carriedIds,
+      selectedKfs: [],
+      selectedCue: null,
+      time: targetSlide ? slideTime(targetSlide, activeOffset) : time,
+      direction: 1,
+      playing: false,
+      sideTab: 'layers',
+    });
+    return true;
+  },
+
+  carrySelectionToRemainingSlides: (idsArg) => {
+    const { scene, time, selectedIds, selectedId } = get();
+    const ids = (idsArg ?? (selectedIds.length ? selectedIds : selectedId ? [selectedId] : [])).filter(
+      (id) => id !== BACKGROUND_ID && !id.includes(':')
+    );
+    if (!ids.length) return false;
+
+    const activeBefore = activeDeckSlideAt(scene, time);
+    const activeOffset = activeBefore ? time - activeBefore.start : 0;
+    const result = carryEntitiesToRemainingSlides(scene, ids, time);
+    if (!result?.carriedIds.length) return false;
+
+    get().setScene(result.scene);
+    const targetSlide =
+      result.scene.deck?.kind === 'pitch'
+        ? result.scene.deck.slides.find((slide) => slide.id === result.targetSlideId)
+        : undefined;
+    set({
+      selectedId: result.carriedIds.at(-1) ?? null,
+      selectedIds: result.carriedIds,
+      selectedKfs: [],
+      selectedCue: null,
+      time: targetSlide ? slideTime(targetSlide, activeOffset) : time,
+      direction: 1,
+      playing: false,
+      sideTab: 'layers',
+    });
+    return true;
+  },
+
+  linkSelectionAsActor: (idsArg, actorId) => {
+    const { scene, selectedIds, selectedId } = get();
+    const ids = (idsArg ?? (selectedIds.length ? selectedIds : selectedId ? [selectedId] : [])).filter(
+      (id) => id !== BACKGROUND_ID && !id.includes(':')
+    );
+    const result = linkDeckActors(scene, ids, actorId);
+    if (!result) return false;
+
+    if (result.changed) get().setScene(result.scene);
+    set({
+      selectedId: result.linkedIds[0] ?? null,
+      selectedIds: result.linkedIds,
+      selectedKfs: [],
+      selectedCue: null,
+      playing: false,
+      sideTab: 'layers',
+    });
+    return true;
+  },
+
+  unlinkSelectionFromActor: (idsArg) => {
+    const { scene, selectedIds, selectedId } = get();
+    const ids = (idsArg ?? (selectedIds.length ? selectedIds : selectedId ? [selectedId] : [])).filter(
+      (id) => id !== BACKGROUND_ID && !id.includes(':')
+    );
+    const result = unlinkDeckActors(scene, ids);
+    if (!result) return false;
+
+    get().setScene(result.scene);
+    set({
+      selectedId: result.unlinkedIds[0] ?? null,
+      selectedIds: result.unlinkedIds,
+      selectedKfs: [],
+      selectedCue: null,
+      playing: false,
+      sideTab: 'layers',
+    });
+    return true;
   },
 
   saveCurrentProject: () => {
@@ -414,6 +754,7 @@ export const useStore = create<MotifState>((set, get) => ({
       selectedIds: [],
       selectedKfs: [],
       selectedCue: null,
+      showSafeAreaOverlay: false,
       past: [],
       future: [],
       time: 0,
@@ -421,10 +762,11 @@ export const useStore = create<MotifState>((set, get) => ({
       playing: true,
       projectId: id,
       sourceTemplateId: null,
+      intakeReceipt: null,
     });
   },
 
-  openImportedScene: (scene) => {
+  openImportedScene: (scene, receipt = null) => {
     pendingSnapshot = null;
     setCurrentProjectId(null);
     set({
@@ -432,22 +774,31 @@ export const useStore = create<MotifState>((set, get) => ({
       past: [],
       future: [],
       view: 'editor',
-      sideTab: 'layers',
+      sideTab: receipt?.doctor.status === 'blocked' ? 'doctor' : 'layers',
       selectedId: null,
       selectedIds: [],
       selectedKfs: [],
       selectedCue: null,
+      showSafeAreaOverlay: false,
       time: 0,
       direction: 1,
       playing: true,
       projectId: null,
       sourceTemplateId: null,
+      intakeReceipt: receipt,
     });
   },
 
+  setIntakeReceipt: (receipt) => set({ intakeReceipt: receipt }),
+
   applyLogo: (src) => {
     setLogo(src);
+    saveBrandLogo(src);
     get().setScene(applyLogoToScene(get().scene, src));
+  },
+
+  applyBrandKit: (profile) => {
+    get().setScene(applyBrandKitToScene(get().scene, profile));
   },
 
   setScene: (s, recordHistory = true) => {
@@ -492,6 +843,18 @@ export const useStore = create<MotifState>((set, get) => ({
     else get().setSceneLive(next);
   },
 
+  setEntityClipRange: (id, patch, recordHistory = true) => {
+    const { scene } = get();
+    const entity = findEntityByPath(scene, id);
+    if (!entity) return;
+    get().updateEntity(id, entityClipPatch(entity, patch, scene.duration), recordHistory);
+  },
+
+  trimEntityToPlayhead: (id, edge) => {
+    const { time } = get();
+    get().setEntityClipRange(id, { [edge]: time });
+  },
+
   removeEntity: (id) => get().removeEntities([id]),
 
   removeEntities: (ids) => {
@@ -526,11 +889,12 @@ export const useStore = create<MotifState>((set, get) => ({
   duplicateEntity: (id) => get().duplicateSelection([id]),
 
   duplicateSelection: (idsArg) => {
-    const { scene, selectedIds, selectedId } = get();
+    const { scene, selectedIds, selectedId, time } = get();
     const ids = (idsArg ?? (selectedIds.length ? selectedIds : selectedId ? [selectedId] : [])).filter(
       (i) => i !== BACKGROUND_ID
     );
     if (!ids.length) return;
+    const activeSlideId = scene.deck?.kind === 'pitch' ? activeDeckSlideAt(scene, time)?.id : null;
     const uniq = (base: string, taken: Set<string>) => {
       let next = `${base}-copy`;
       let n = 2;
@@ -552,10 +916,11 @@ export const useStore = create<MotifState>((set, get) => ({
         copy.name = `${src.name || src.id} copy`;
         copy.x += 40;
         copy.y += 40;
+        const ownedCopy = activeSlideId ? assignDeckSlide(copy, activeSlideId) : copy;
         const children = [...g.children];
-        children.splice(ci + 1, 0, copy);
+        children.splice(ci + 1, 0, ownedCopy);
         entities[gi] = { ...g, children };
-        newSel.push(`${gid}:${copy.id}`);
+        newSel.push(`${gid}:${ownedCopy.id}`);
       } else {
         const idx = entities.findIndex((e) => e.id === id);
         if (idx < 0) continue;
@@ -565,8 +930,9 @@ export const useStore = create<MotifState>((set, get) => ({
         copy.name = `${src.name || src.id} copy`;
         copy.x += 40;
         copy.y += 40;
-        entities.splice(idx + 1, 0, copy);
-        newSel.push(copy.id);
+        const ownedCopy = activeSlideId ? assignDeckSlide(copy, activeSlideId) : copy;
+        entities.splice(idx + 1, 0, ownedCopy);
+        newSel.push(ownedCopy.id);
       }
     }
     if (!newSel.length) return;
@@ -654,6 +1020,54 @@ export const useStore = create<MotifState>((set, get) => ({
       return shiftEntityXY(e, horizontal ? d : 0, horizontal ? 0 : d);
     });
     get().setScene({ ...scene, entities });
+  },
+
+  fitSelectionToSafeArea: () => {
+    const { scene, selectedId, selectedIds } = get();
+    const id = selectedId && selectedId !== BACKGROUND_ID ? selectedId : selectedIds.find((item) => item !== BACKGROUND_ID);
+    if (!id) return false;
+    const entity = findEntityByPath(scene, id);
+    if (!entity || (entity.type !== 'text' && entity.type !== 'dottext')) return false;
+    const pos = absolutePositionForPath(scene, id, entity);
+    const rect = textEntityRect(entity, pos.x, pos.y);
+    if (!rect) return false;
+
+    const { dx, dy } = shiftRectIntoSafeArea(rect, scene, 'title');
+    set({ showSafeAreaOverlay: true });
+    if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return false;
+
+    const nextEntity = shiftEntityXY(entity, Math.round(dx * 1000) / 1000, Math.round(dy * 1000) / 1000);
+    get().setScene(replaceEntityByPath(scene, id, nextEntity));
+    set({
+      selectedId: id,
+      selectedIds: selectedIds.length ? selectedIds : [id],
+      selectedKfs: [],
+      selectedCue: null,
+      showSafeAreaOverlay: true,
+    });
+    return true;
+  },
+
+  applySceneRepair: (item) => {
+    const { scene, intakeReceipt } = get();
+    const result = applySceneRepairToScene(scene, item);
+    if (!result.changed) return result;
+
+    get().setScene(result.scene);
+    const selectedRepairIds =
+      item.kind === 'actor.unlinked-repeat.link' && item.targetEntityId ? [item.entityId, item.targetEntityId] : [item.entityId];
+    set({
+      selectedId: item.entityId,
+      selectedIds: selectedRepairIds,
+      selectedKfs: [],
+      selectedCue: null,
+      sideTab: 'doctor',
+      playing: false,
+      time: typeof item.time === 'number' ? Math.max(0, Math.min(result.scene.duration, item.time)) : get().time,
+      showSafeAreaOverlay: item.kind === 'safe-area.text.fit' ? true : get().showSafeAreaOverlay,
+      intakeReceipt: intakeReceipt ? refreshIntakeReceipt(intakeReceipt, result.scene) : null,
+    });
+    return result;
   },
 
   distributeSelection: (axis) => {
@@ -1010,9 +1424,10 @@ export const useStore = create<MotifState>((set, get) => ({
   },
 
   pasteEntities: () => {
-    const { scene } = get();
+    const { scene, time } = get();
     if (!entityClipboard?.length) return;
     const taken = new Set(scene.entities.flatMap((e) => [e.id, ...(e.children ?? []).map((c) => c.id)]));
+    const activeSlideId = scene.deck?.kind === 'pitch' ? activeDeckSlideAt(scene, time)?.id : null;
     const uniq = (base: string) => {
       let id = base;
       let n = 2;
@@ -1025,7 +1440,7 @@ export const useStore = create<MotifState>((set, get) => ({
       c.id = uniq(c.id);
       c.x += 40;
       c.y += 40;
-      return c;
+      return activeSlideId ? assignDeckSlide(c, activeSlideId) : c;
     });
     get().setScene({ ...scene, entities: [...scene.entities, ...copies] });
     set({ selectedIds: copies.map((c) => c.id), selectedId: copies[copies.length - 1].id });
@@ -1193,6 +1608,8 @@ export const useStore = create<MotifState>((set, get) => ({
   setShowTemplates: (b) => set({ showTemplates: b }),
   setShowSettings: (b) => set({ showSettings: b }),
   setShowExport: (b) => set({ showExport: b }),
+  setShowSafeAreaOverlay: (b) => set({ showSafeAreaOverlay: b }),
+  toggleSafeAreaOverlay: () => set({ showSafeAreaOverlay: !get().showSafeAreaOverlay }),
 }));
 
 // In dev, a hot-update of this module would leave the Stage's render loop

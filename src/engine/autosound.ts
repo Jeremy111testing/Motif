@@ -1,5 +1,6 @@
 import type { Entity, Scene, SoundCue, SoundEffect, Track } from './types';
 import { ease } from './easing';
+import { isEntityInRange } from './animate';
 import { dottextDotOrders, dotimageDotOrders } from './render';
 
 /** Default loudness and length per effect (volumes are pre-master, restrained). */
@@ -331,7 +332,12 @@ function deriveForEntity(e: Entity, scene: Scene, out: ResolvedCue[]) {
       break;
     }
     case 'group': {
-      for (const child of e.children ?? []) deriveForEntity(child as Entity, scene, out);
+      for (const child of e.children ?? []) {
+        const childEntity = child as Entity;
+        const childCues: ResolvedCue[] = [];
+        deriveForEntity(childEntity, scene, childCues);
+        out.push(...filterEntityCues(childEntity, childCues));
+      }
       break;
     }
     // particles & wave entrances stay silent: they read as texture
@@ -430,6 +436,10 @@ function applyRepeat(e: Entity, cues: ResolvedCue[]): ResolvedCue[] {
   return result;
 }
 
+function filterEntityCues(e: Entity, cues: ResolvedCue[]): ResolvedCue[] {
+  return cues.filter((c) => isEntityInRange(e, c.t));
+}
+
 const MAX_CUES = 120;
 const MAX_PADS = 2;
 const PADS: SoundEffect[] = ['hum', 'shimmer'];
@@ -442,7 +452,7 @@ export function deriveCues(scene: Scene): ResolvedCue[] {
     if (e.sounds) continue; // explicit config handled in effectiveCues
     const mine: ResolvedCue[] = [];
     deriveForEntity(e, scene, mine);
-    out.push(...applyRepeat(e, mine));
+    out.push(...applyRepeat(e, filterEntityCues(e, mine)));
   }
   return restrain(out, scene);
 }
@@ -501,8 +511,7 @@ function resolveExplicit(e: Entity, c: SoundCue): ResolvedCue {
 export function deriveEntityCues(e: Entity, scene: Scene): ResolvedCue[] {
   const out: ResolvedCue[] = [];
   deriveForEntity(e, scene, out);
-  out.sort((a, b) => a.t - b.t);
-  return out;
+  return filterEntityCues(e, out).sort((a, b) => a.t - b.t);
 }
 
 /** Where a cue with no explicit `t` plays: the end of the entity's entrance gesture. */
@@ -518,7 +527,7 @@ export function effectiveCues(scene: Scene): ResolvedCue[] {
   for (const e of scene.entities) {
     if (e.visible === false) continue;
     if (e.sounds) {
-      out.push(...applyRepeat(e, e.sounds.map((c) => resolveExplicit(e, c))));
+      out.push(...applyRepeat(e, filterEntityCues(e, e.sounds.map((c) => resolveExplicit(e, c)))));
     }
   }
   if (auto) {

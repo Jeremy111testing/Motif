@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest a focused improvement for Motif.
+title: "[Feature]: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not include secrets, provider keys, private project files, customer data, or security-sensitive details in a public feature request. Use the security policy for security-sensitive reports.
+  - type: textarea
+    id: user-value
+    attributes:
+      label: User value
+      description: Who benefits, and what work gets easier or more trustworthy?
+    validations:
+      required: true
+  - type: textarea
+    id: current-friction
+    attributes:
+      label: Current friction
+      description: What is hard, missing, confusing, or risky today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposed-scope
+    attributes:
+      label: Proposed scope
+      description: Keep this as small and verifiable as possible.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: What would prove the feature works?
+  - type: textarea
+    id: verification
+    attributes:
+      label: Suggested verification
+      placeholder: Unit tests, e2e flow, browser smoke, export artifact check, docs update

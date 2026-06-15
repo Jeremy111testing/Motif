@@ -1,17 +1,19 @@
 ﻿import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
 import { Zip, ZipPassThrough } from 'fflate';
 import type { Scene } from '../engine/types';
-import { renderScene } from '../engine/render';
+import { ensureImagesLoaded, renderScene } from '../engine/render';
 import { renderSoundtrack } from '../engine/audio';
-import { ensureImagesLoaded } from '../engine/render';
 import { sanitizeScene } from '../engine/sceneSanitizer';
+import { doctorScene } from '../engine/sceneDoctor';
 import type { ExportOutput } from './presets';
+import { renderFrame } from './frame';
+import { buildDoctorExportReceipt } from './receipt';
+import { buildIntakeReceipt, type IntakeDoctorReceipt, type IntakeSource } from './importReceipt';
 import {
   type ExportArtifactPlan,
   type ExportDownloadResult,
   planFrames,
   resolveExportArtifactPlan,
-  resolveFitTransform,
   resolveMp4Size,
   resolveOutputSize,
 } from './plan';
@@ -54,11 +56,37 @@ export function exportJSON(scene: Scene): ExportDownloadResult {
 }
 
 export function parseImportedScene(text: string): Scene {
-  return sanitizeScene(JSON.parse(text));
+  return parseImportedSceneWithReceipt(text).scene;
+}
+
+export interface ImportSceneResult {
+  scene: Scene;
+  receipt: IntakeDoctorReceipt;
+}
+
+export function parseImportedSceneWithReceipt(
+  text: string,
+  options: { source?: IntakeSource; file?: { name: string; size: number }; importedAt?: number } = {}
+): ImportSceneResult {
+  const raw = JSON.parse(text);
+  const scene = sanitizeScene(raw);
+  return {
+    scene,
+    receipt: buildIntakeReceipt(raw, scene, {
+      source: options.source ?? 'open',
+      file: options.file,
+      importedAt: options.importedAt,
+    }),
+  };
 }
 
 export async function importJSON(): Promise<Scene | null> {
-  return new Promise((resolve) => {
+  const result = await importJSONWithReceipt();
+  return result?.scene ?? null;
+}
+
+export async function importJSONWithReceipt(): Promise<ImportSceneResult | null> {
+  return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json';
@@ -67,9 +95,10 @@ export async function importJSON(): Promise<Scene | null> {
       if (!file) return resolve(null);
       try {
         const text = await file.text();
-        resolve(parseImportedScene(text));
-      } catch {
-        resolve(null);
+        resolve(parseImportedSceneWithReceipt(text, { source: 'open', file: { name: file.name, size: file.size } }));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        reject(new Error(`Could not open Motif JSON: ${message}`));
       }
     };
     input.click();
@@ -87,31 +116,6 @@ export interface VideoExportOptions {
    *  before the first frame so repeating the file continues the bounce */
   loop?: boolean;
   onProgress: (frac: number) => void;
-}
-
-function fillOutputMatte(ctx: CanvasRenderingContext2D, scene: Scene) {
-  if (scene.background === 'transparent') {
-    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    return;
-  }
-  ctx.fillStyle = scene.background || '#000';
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-}
-
-/** Render the scene at time t into a destination canvas without changing the scene JSON. */
-function renderFrame(ctx: CanvasRenderingContext2D, scene: Scene, t: number, output?: ExportOutput) {
-  const { width, height } = ctx.canvas;
-  ctx.save();
-  if (output) {
-    fillOutputMatte(ctx, scene);
-    const fit = resolveFitTransform(scene, width, height, output.fit);
-    ctx.translate(fit.x, fit.y);
-    ctx.scale(fit.scale, fit.scale);
-  } else {
-    ctx.scale(width / scene.width, height / scene.height);
-  }
-  renderScene(ctx, scene, t);
-  ctx.restore();
 }
 
 /**
@@ -337,14 +341,30 @@ export async function exportPNGSequence({ scene, scale, fps, output, loop, onPro
     onProgress((f + 1) / totalFrames);
   }
 
+  const plan = resolveExportArtifactPlan({ scene, scale, fps, output, loop: !!loop, format: 'png-seq' });
+  const doctorReport = doctorScene(scene);
   const manifest = {
+    format: 'png-seq',
+    kind: 'png-sequence',
     name: scene.name,
+    filename: plan.filename,
     fps,
     frames: totalFrames,
     width: canvas.width,
     height: canvas.height,
-    duration: resolveExportArtifactPlan({ scene, scale, fps, output, loop: !!loop, format: 'png-seq' }).duration,
+    duration: plan.duration,
     loop: !!loop,
+    transparent: scene.background === 'transparent',
+    framePattern: 'frame_%05d.png',
+    source: {
+      width: scene.width,
+      height: scene.height,
+      duration: scene.duration,
+      fps: scene.fps,
+      background: scene.background,
+    },
+    output: output ? { ...output } : { width: canvas.width, height: canvas.height, fit: 'native', scale },
+    receipt: buildDoctorExportReceipt(doctorReport),
   };
   addEntry('manifest.json', new TextEncoder().encode(JSON.stringify(manifest, null, 2)));
 
@@ -353,7 +373,6 @@ export async function exportPNGSequence({ scene, scale, fps, output, loop, onPro
 
   // fflate's chunks are plain ArrayBuffer-backed Uint8Arrays; its types just predate TS's generic typed arrays.
   const blob = new Blob(zipChunks as BlobPart[], { type: 'application/zip' });
-  const plan = resolveExportArtifactPlan({ scene, format: 'png-seq', scale, fps, output, loop: !!loop });
   return downloadBlob(blob, plan, 10000);
 }
 

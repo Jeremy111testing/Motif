@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PITCH_DECK_START_TEMPLATE_ID } from '../deck';
 import { TEMPLATES } from '../templates';
 import { getTemplateIntent } from '../templates/intent';
 import { HOME_GOALS } from './homeGoals';
@@ -23,5 +24,12 @@ describe('HOME_GOALS', () => {
     });
 
     expect(missingIntent).toEqual([]);
+  });
+
+  it('opens the pitch deck goal directly into the Slides workspace', () => {
+    expect(HOME_GOALS.find((goal) => goal.id === 'pitch-deck')).toMatchObject({
+      templateId: PITCH_DECK_START_TEMPLATE_ID,
+      sideTab: 'slides',
+    });
   });
 });

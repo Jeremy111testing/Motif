@@ -4,6 +4,7 @@ import type { Entity } from '../engine/types';
 import { renderScene } from '../engine/render';
 import { resolveEntity } from '../engine/animate';
 import { boundsOf } from '../engine/bounds';
+import { safeAreaRect, type Rect } from '../engine/safeArea';
 import { audioEngine } from '../engine/audio';
 
 const round3 = (v: number) => Math.round(v * 1000) / 1000;
@@ -101,6 +102,35 @@ function hitArea(
 
 const DEG = Math.PI / 180;
 
+function drawSafeRect(ctx: CanvasRenderingContext2D, rect: Rect) {
+  ctx.beginPath();
+  ctx.rect(rect.x, rect.y, rect.w, rect.h);
+  ctx.stroke();
+}
+
+function drawSafeAreaOverlay(ctx: CanvasRenderingContext2D, scene: { width: number; height: number }, unit: number) {
+  const action = safeAreaRect(scene, 'action');
+  const title = safeAreaRect(scene, 'title');
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 1.2 * unit;
+  ctx.strokeStyle = 'rgba(244,239,231,0.28)';
+  ctx.setLineDash([12 * unit, 9 * unit]);
+  drawSafeRect(ctx, action);
+
+  ctx.setLineDash([]);
+  ctx.lineWidth = 1.6 * unit;
+  ctx.strokeStyle = 'rgba(125,211,252,0.9)';
+  ctx.fillStyle = 'rgba(125,211,252,0.045)';
+  ctx.fillRect(title.x, title.y, title.w, title.h);
+  drawSafeRect(ctx, title);
+  ctx.restore();
+}
+
+function isInteractableAtPlayhead(entity: ReturnType<typeof resolveEntity>): boolean {
+  return typeof entity.opacity !== 'number' || entity.opacity > 0;
+}
+
 /** Pointer capture that tolerates already-released pointers (pen/touch lift between events). */
 function capturePointer(el: Element, pointerId: number) {
   try {
@@ -195,6 +225,7 @@ export function Stage() {
   const marqueeRef = useRef<{ x0: number; y0: number; x1: number; y1: number; base: string[] } | null>(null);
 
   const scene = useStore((s) => s.scene);
+  const showSafeAreaOverlay = useStore((s) => s.showSafeAreaOverlay);
   const select = useStore((s) => s.select);
   /** inline text editor opened by double-clicking a text/dottext layer */
   const [textEdit, setTextEdit] = useState<{
@@ -392,6 +423,7 @@ export function Stage() {
       audioDir = dir;
 
       renderScene(ctx, sc, t, { checker: true });
+      if (st.showSafeAreaOverlay) drawSafeAreaOverlay(ctx, sc, unitsPerPxRef.current);
 
       // alignment guides while dragging
       const guides = guideRef.current;
@@ -515,6 +547,7 @@ export function Stage() {
       const ent = st.scene.entities[i];
       if (ent.visible === false) continue;
       const r = resolveEntity(ent, t);
+      if (!isInteractableAtPlayhead(r)) continue;
       const area = hitArea(r, sx, sy, PAD, 1);
       if (area < bestDist) {
         best = ent.id;
@@ -529,6 +562,7 @@ export function Stage() {
           const child = ent.children[j];
           if (child.visible === false) continue;
           const rc = resolveEntity(child, t);
+          if (!isInteractableAtPlayhead(rc)) continue;
           const cArea = hitArea(rc, lp.x, lp.y, PAD / k, k);
           if (cArea < bestDist) {
             best = `${ent.id}:${child.id}`;
@@ -582,6 +616,7 @@ export function Stage() {
       if (e.visible === false) continue;
       if (e.id !== id) {
         const r = resolveEntity(e, st.time);
+        if (!isInteractableAtPlayhead(r)) continue;
         const rx = Number(r.x) || 0;
         const ry = Number(r.y) || 0;
         if (!(Number(r.rotation) || 0)) {
@@ -598,6 +633,8 @@ export function Stage() {
         const frame = groupFrame(e, st.time);
         for (const c of e.children) {
           if (c.visible === false || `${e.id}:${c.id}` === id) continue;
+          const rc = resolveEntity(c, st.time);
+          if (!isInteractableAtPlayhead(rc)) continue;
           const sp = frame.toScene({ x: c.x, y: c.y });
           xT.push(Math.round(sp.x));
           yT.push(Math.round(sp.y));
@@ -776,6 +813,7 @@ export function Stage() {
       for (const e of st.scene.entities) {
         if (e.visible === false) continue;
         const r = resolveEntity(e, st.time);
+        if (!isInteractableAtPlayhead(r)) continue;
         const b = boundsOf(r);
         const s = typeof r.scale === 'number' && r.scale !== 0 ? Math.abs(r.scale) : 1;
         const rot = (Number(r.rotation) || 0) * DEG;
@@ -902,7 +940,7 @@ export function Stage() {
   }, []);
 
   return (
-    <div className="stage" ref={stageRef} onWheel={onWheel}>
+    <div className="stage" ref={stageRef} onWheel={onWheel} data-safe-area-overlay={showSafeAreaOverlay ? 'on' : 'off'}>
       <canvas
         ref={canvasRef}
         style={{ aspectRatio: `${scene.width} / ${scene.height}` }}
